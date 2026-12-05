@@ -3,9 +3,6 @@
 // Callers:
 //  - the database trigger bookings_confirmed_email (pg_net), header x-email-hook-secret,
 //    body { booking_id, kind: 'confirmation' }
-//  - public.count_booking_payment (pg_net, same secret) when a payment is counted but the booking
-//    is not fully paid: body { booking_id, kind: 'partial', payment_id } -> "รับชำระบางส่วนแล้ว",
-//    with the customer's pay page link (needs PUBLIC_SITE_URL, e.g. https://book.example.com)
 //  - admins (Google sign-in listed in public.admins), with their user JWT:
 //      { action: 'send', booking_id, kind: 'resend' }  -> send again ("ส่งอีเมลอีกครั้ง")
 //      { action: 'preview', booking_id }               -> { subject, html, text }, nothing sent
@@ -13,7 +10,8 @@
 //      { action: 'status' }                            -> Resend domain status, redirect, recent logs
 //
 // Secrets: RESEND_API_KEY (required to send), EMAIL_FROM (optional), EMAIL_REDIRECT_TO (optional:
-// every email goes there instead), PUBLIC_SITE_URL (the booking site, for pay-page links), EMAIL_HOOK_SECRET (optional: else read from Vault through
+// every email goes there instead), PUBLIC_SITE_URL (booking site, for pay-page links in the
+// partial-payment email), EMAIL_HOOK_SECRET (optional: else read from Vault through
 // public.email_hook_secret()). Deploy with --no-verify-jwt; this function checks callers itself.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { type EmailBooking, renderConfirmation } from './template.ts'
@@ -22,15 +20,17 @@ import { renderPartial } from './partial.ts'
 
 const DOMAIN = 'event.impiko.com'
 const DAILY_LIMIT = 100
-const QR_URL = `${Deno.env.get('SUPABASE_URL')}/storage/v1/object/public/${M7.qrPath}`
+const PUBLIC = `${Deno.env.get('SUPABASE_URL')}/storage/v1/object/public`
+const QR_URL = `${PUBLIC}/${M7.qrPath}`
+const LOGO_URL = `${PUBLIC}/${M7.logoPath}`
 
 type TemplateId = 'default' | 'mayucard7'
-const templateOf = (t: unknown): TemplateId => (t === 'mayucard7' ? 'mayucard7' : 'default')
+const templateOf = (t: unknown): TemplateId => (t === 'default' ? 'default' : 'mayucard7')
 
-/** Preview and test sends can pick a template; real confirmations and resends use 'default'. */
+/** MAYUCARD 7 is the main template (Army 2026-12-05); preview/test can still pick 'default'. */
 function render(b: EmailBooking, t: TemplateId) {
   if (t === 'mayucard7')
-    return { ...renderMayucard7(b, QR_URL), missing: missingM7(b) }
+    return { ...renderMayucard7(b, QR_URL, LOGO_URL), missing: missingM7(b) }
   return { ...renderConfirmation(b), missing: [] as string[] }
 }
 
@@ -229,7 +229,10 @@ async function deliver(opts: {
 
 /** Send the confirmation (or a resend) and record the outcome on the booking. */
 async function sendForBooking(b: BookingRow, kind: 'confirmation' | 'resend') {
-  const mail = renderConfirmation(toEmailBooking(b))
+  // MAYUCARD 7 is the main template; fall back to the plain one only if required fields are missing.
+  const eb = toEmailBooking(b)
+  const m7 = render(eb, 'mayucard7')
+  const { missing: _missing, ...mail } = m7.missing.length ? render(eb, 'default') : m7
   const r = await deliver({
     bookingId: b.id,
     kind,
@@ -360,10 +363,11 @@ async function status() {
     today_sent: count ?? 0,
     daily_limit: DAILY_LIMIT,
     templates: [
-      { id: 'default', label: 'แบบเดิม (ใช้กับอีเมลจริง)' },
-      { id: 'mayucard7', label: 'MAYUCARD 7 (ทดสอบ)' },
+      { id: 'mayucard7', label: 'MAYUCARD 7 (ใช้กับอีเมลจริง)' },
+      { id: 'default', label: 'แบบเดิม' },
     ],
     qr_url: QR_URL,
+    logo_url: LOGO_URL,
   }
 }
 

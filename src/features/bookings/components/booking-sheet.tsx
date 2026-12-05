@@ -7,6 +7,7 @@ import {
   ImageOff,
   Loader2,
   Mail,
+  Pencil,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
@@ -37,6 +38,7 @@ import {
   useCountSlip,
   useDiscardSlip,
   useRejectSlip,
+  useUpdateBookingEmail,
 } from '@/features/events/data/api'
 import {
   baht,
@@ -48,6 +50,7 @@ import type {
   PaymentSlip,
 } from '@/features/events/data/types'
 import { canChangeTables } from '../can-change'
+import { parseEmailInput } from '../email'
 import { approvedBySlip2Go, SLIP2GO_LABEL } from '../slip2go'
 import { PaymentLedger } from './payment-ledger'
 
@@ -129,12 +132,10 @@ export function BookingSheet({
                     <dd>{b.line_id}</dd>
                   </>
                 )}
-                {b.email && (
-                  <>
-                    <dt className='text-muted-foreground'>อีเมล</dt>
-                    <dd>{b.email}</dd>
-                  </>
-                )}
+                <dt className='text-muted-foreground'>อีเมล</dt>
+                <dd>
+                  <EmailField key={b.id} booking={b} />
+                </dd>
                 {b.expires_at && b.status === 'pending_payment' && (
                   <>
                     <dt className='text-muted-foreground'>ล็อกถึง</dt>
@@ -674,5 +675,123 @@ function EmailStatusBox({ booking: b }: { booking: BookingWithDetails }) {
         <p className='text-destructive'>{b.confirmation_email_error}</p>
       )}
     </div>
+  )
+}
+
+/** Customer email with an inline editor for admins. */
+function EmailField({ booking: b }: { booking: BookingWithDetails }) {
+  const update = useUpdateBookingEmail()
+  const [editing, setEditing] = useState(false)
+  const [value, setValue] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [showResendHint, setShowResendHint] = useState(false)
+
+  const start = () => {
+    setValue(b.email ?? '')
+    setError(null)
+    setShowResendHint(false)
+    setEditing(true)
+  }
+
+  const save = () => {
+    const parsed = parseEmailInput(value)
+    if (!parsed.ok) {
+      setError(parsed.error)
+      return
+    }
+    if (parsed.email === (b.email ?? null)) {
+      setEditing(false)
+      return
+    }
+    update.mutate(
+      { bookingId: b.id, email: parsed.email },
+      {
+        onSuccess: () => {
+          toast.success(parsed.email ? 'บันทึกอีเมลแล้ว' : 'ลบอีเมลแล้ว')
+          setEditing(false)
+          setShowResendHint(b.status === 'confirmed' && !!parsed.email)
+        },
+        onError: (e) => toast.error(`บันทึกอีเมลไม่สำเร็จ: ${e.message}`),
+      }
+    )
+  }
+
+  if (!editing)
+    return (
+      <div className='grid gap-1'>
+        <span className='flex items-center gap-1'>
+          <span className='break-all'>
+            {b.email ?? <span className='text-muted-foreground'>-</span>}
+          </span>
+          <Button
+            size='icon'
+            variant='ghost'
+            className='size-6 shrink-0'
+            aria-label='แก้ไขอีเมล'
+            onClick={start}
+          >
+            <Pencil className='size-3.5' />
+          </Button>
+        </span>
+        {showResendHint && (
+          <p className='text-xs text-muted-foreground'>
+            กด “ส่งอีเมลอีกครั้ง” ด้านล่างเพื่อส่งอีเมลยืนยันไปที่อีเมลใหม่
+          </p>
+        )}
+      </div>
+    )
+
+  return (
+    <form
+      className='grid gap-1.5'
+      onSubmit={(e) => {
+        e.preventDefault()
+        save()
+      }}
+    >
+      <Input
+        type='email'
+        autoFocus
+        value={value}
+        placeholder='เว้นว่างเพื่อลบอีเมล'
+        aria-label='อีเมลลูกค้า'
+        aria-invalid={!!error}
+        disabled={update.isPending}
+        onChange={(e) => {
+          setValue(e.target.value)
+          setError(null)
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            e.stopPropagation()
+            setEditing(false)
+          }
+        }}
+        className='h-8'
+      />
+      {error && <p className='text-xs text-destructive'>{error}</p>}
+      <div className='flex gap-2'>
+        <Button
+          type='submit'
+          size='sm'
+          className='h-7'
+          disabled={update.isPending}
+        >
+          {update.isPending ? <Loader2 className='animate-spin' /> : <Check />}
+          บันทึก
+        </Button>
+        <Button
+          type='button'
+          size='sm'
+          variant='outline'
+          className='h-7'
+          disabled={update.isPending}
+          onClick={() => setEditing(false)}
+        >
+          <X />
+          ยกเลิก
+        </Button>
+      </div>
+    </form>
   )
 }

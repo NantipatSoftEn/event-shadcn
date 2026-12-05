@@ -14,15 +14,17 @@ export const M7 = {
   lineGroup: 'MAYUCARD [VENDORS]',
   lineUrl:
     'https://line.me/ti/g2/MSSfummnjE1zbL-59AA6JOrgpzdalkqsf-F2cw?utm_source=invitation&utm_medium=link_copy&utm_campaign=default',
-  qrPath: 'email-assets/mayucard7/line-vendors-qr.jpg',
+  qrPath: 'email-assets/mayucard7/qrcode.png',
+  logoPath: 'email-assets/mayucard7/logomayu.png',
 }
 
-const GREEN = '#0b4d2c'
-const GREEN_DARK = '#073820'
-const RED = '#b3122a'
-const GOLD = '#d4a72c'
-const INK = '#1a1a1a'
-const MUTED = '#5b5b5b'
+// Army 2026-12-05: primary red, secondary black, white background everywhere.
+const RED = '#c8102e'
+const RED_DARK = '#9e0b23'
+const BLACK = '#111111'
+const INK = BLACK
+const MUTED = '#555555'
+const LINE_SOFT = '#e6e6e6'
 
 /** 1,400 บาท / 1,400.50 บาท: two decimals only when there are satang. */
 export function bahtM7(n: number): string {
@@ -47,16 +49,23 @@ export function missingM7(b: EmailBooking): string[] {
   return m
 }
 
-/** @param qrUrl public URL of the LINE group QR image */
-export function renderMayucard7(b: EmailBooking, qrUrl: string): RenderedEmail {
+/**
+ * @param qrUrl public URL of the LINE group QR image
+ * @param logoUrl public URL of the MAYUCARD logo; without it the header is text only
+ */
+export function renderMayucard7(
+  b: EmailBooking,
+  qrUrl: string,
+  logoUrl?: string
+): RenderedEmail {
   const showPower = b.needs_power && b.power_fee > 0
   const subject = subjectM7(b)
   const wrap = 'word-break:break-word;overflow-wrap:anywhere;'
 
   const row = (label: string, value: string, strong = false) =>
     `<tr>
-<td valign="top" style="padding:10px 12px 10px 0;border-bottom:1px solid #ece6d6;color:${MUTED};font-size:15px;line-height:22px;width:38%;">${label}</td>
-<td valign="top" style="padding:10px 0;border-bottom:1px solid #ece6d6;color:${INK};font-size:16px;line-height:22px;${strong ? 'font-weight:700;' : ''}${wrap}">${value}</td>
+<td valign="top" style="padding:10px 12px 10px 0;border-bottom:1px solid ${LINE_SOFT};color:${MUTED};font-size:15px;line-height:22px;width:38%;">${label}</td>
+<td valign="top" style="padding:10px 0;border-bottom:1px solid ${LINE_SOFT};color:${INK};font-size:16px;line-height:22px;${strong ? 'font-weight:700;' : ''}${wrap}">${value}</td>
 </tr>`
 
   const booths = b.tables
@@ -68,7 +77,7 @@ export function renderMayucard7(b: EmailBooking, qrUrl: string): RenderedEmail {
 
   const section = (title: string, body: string) =>
     `<tr><td style="padding:8px 24px 4px;">
-<div style="font-size:18px;line-height:26px;font-weight:700;color:${GREEN};border-left:4px solid ${GOLD};padding-left:10px;margin:12px 0 8px;">${title}</div>
+<div style="font-size:18px;line-height:26px;font-weight:700;color:${BLACK};border-left:4px solid ${RED};padding-left:10px;margin:12px 0 8px;">${title}</div>
 ${body}
 </td></tr>`
 
@@ -81,25 +90,32 @@ ${body}
 <meta name="supported-color-schemes" content="light">
 <title>${e(subject)}</title>
 </head>
-<body style="margin:0;padding:0;background:#f3efe4;font-family:Sarabun,'Noto Sans Thai',Tahoma,Arial,sans-serif;color:${INK};-webkit-text-size-adjust:100%;">
+<body style="margin:0;padding:0;background:#ffffff;font-family:Sarabun,'Noto Sans Thai',Tahoma,Arial,sans-serif;color:${INK};-webkit-text-size-adjust:100%;">
 <div style="display:none;max-height:0;overflow:hidden;">ยืนยันการจองบูธ ${e(b.booking_no)} เรียบร้อยแล้ว เข้ากลุ่ม ${e(M7.lineGroup)} เพื่อรับข่าวก่อนวันงาน</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f3efe4;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#ffffff;">
 <tr><td align="center" style="padding:16px 8px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background:#ffffff;border:1px solid ${LINE_SOFT};border-radius:12px;overflow:hidden;">
 
-<tr><td align="center" bgcolor="${GREEN}" style="background:${GREEN};padding:28px 20px 22px;border-bottom:6px solid ${RED};">
-<div style="font-size:40px;line-height:46px;font-weight:800;letter-spacing:2px;color:#ffffff;">MAYUCARD <span style="color:${GOLD};">7</span></div>
-<div style="font-size:16px;line-height:24px;font-weight:700;letter-spacing:4px;color:${GOLD};margin-top:6px;">${M7.theme}</div>
-<div style="font-size:12px;line-height:18px;letter-spacing:1px;color:#e7efe9;margin-top:2px;">${M7.kind}</div>
+${
+  logoUrl
+    ? `<tr><td align="center" style="padding:0;background:#ffffff;">
+<img src="${e(logoUrl)}" width="600" alt="MAYUCARD" style="display:block;width:100%;max-width:600px;height:auto;border:0;">
+</td></tr>`
+    : ''
+}
+<tr><td align="center" style="background:#ffffff;padding:22px 20px 18px;border-bottom:4px solid ${RED};">
+<div style="font-size:40px;line-height:46px;font-weight:800;letter-spacing:2px;color:${RED};">MAYUCARD 7</div>
+<div style="font-size:16px;line-height:24px;font-weight:700;letter-spacing:4px;color:${BLACK};margin-top:6px;">${M7.theme}</div>
+<div style="font-size:12px;line-height:18px;letter-spacing:1px;color:${MUTED};margin-top:2px;">${M7.kind}</div>
 </td></tr>
 
 <tr><td align="center" style="padding:26px 24px 6px;">
-<div style="font-size:22px;line-height:30px;font-weight:700;color:${GREEN};">✓ ยืนยันการจองบูธเรียบร้อยแล้ว</div>
+<div style="font-size:22px;line-height:30px;font-weight:700;color:${RED};">✓ ยืนยันการจองบูธเรียบร้อยแล้ว</div>
 <div style="font-size:16px;line-height:25px;color:${INK};margin-top:10px;">ขอบคุณที่ร่วมเป็นส่วนหนึ่งของงาน ${M7.title} ทีมงานได้รับการชำระเงินและยืนยันการจองบูธของท่านเรียบร้อยแล้ว</div>
 </td></tr>
 
 <tr><td align="center" style="padding:14px 24px 8px;">
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border:2px dashed ${GOLD};border-radius:10px;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border:2px solid ${RED};border-radius:10px;">
 <tr><td align="center" style="padding:12px 22px;">
 <div style="font-size:14px;line-height:20px;color:${MUTED};">หมายเลขการจอง</div>
 <div style="font-size:30px;line-height:38px;font-weight:800;letter-spacing:1px;color:${RED};-webkit-user-select:all;user-select:all;${wrap}">${e(b.booking_no)}</div>
@@ -134,8 +150,8 @@ ${section(
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0 6px;">
 <tr><td align="center">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-<tr><td align="center" bgcolor="${GREEN}" style="background:${GREEN};border-radius:8px;">
-<a href="${e(M7.lineUrl)}" target="_blank" style="display:inline-block;padding:13px 26px;min-height:18px;font-size:16px;line-height:18px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:8px;border:1px solid ${GREEN_DARK};">เข้าร่วมกลุ่ม ${M7.lineGroup}</a>
+<tr><td align="center" bgcolor="${RED}" style="background:${RED};border-radius:8px;">
+<a href="${e(M7.lineUrl)}" target="_blank" style="display:inline-block;padding:13px 26px;min-height:18px;font-size:16px;line-height:18px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:8px;border:1px solid ${RED_DARK};">เข้าร่วมกลุ่ม ${M7.lineGroup}</a>
 </td></tr>
 </table>
 </td></tr>
@@ -159,9 +175,9 @@ ${section(
 )}
 
 <tr><td align="center" style="padding:22px 24px 8px;">
-<div style="font-size:18px;line-height:26px;font-weight:700;color:${GREEN};">แล้วพบกันที่ ${M7.title}!</div>
+<div style="font-size:18px;line-height:26px;font-weight:700;color:${RED};">แล้วพบกันที่ ${M7.title}!</div>
 <div style="font-size:14px;line-height:22px;font-weight:700;color:${INK};margin-top:6px;">MAYUCARD ORGANIZING TEAM</div>
-<div style="font-size:12px;line-height:18px;letter-spacing:3px;color:${GOLD};font-weight:700;">BUY • SELL • TRADE • MEET</div>
+<div style="font-size:12px;line-height:18px;letter-spacing:3px;color:${BLACK};font-weight:700;">BUY • SELL • TRADE • MEET</div>
 </td></tr>
 <tr><td align="center" style="padding:10px 24px 22px;font-size:12px;line-height:18px;color:#8a8a8a;">อีเมลฉบับนี้ส่งโดยระบบอัตโนมัติ</td></tr>
 </table>

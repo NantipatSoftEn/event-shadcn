@@ -375,6 +375,19 @@ export const useCancelBooking = () =>
     )
   )
 
+/** Admin edits the customer's email on a booking (null clears it). */
+export const useUpdateBookingEmail = () =>
+  useBookingMutation(async (a: { bookingId: string; email: string | null }) => {
+    const rows = unwrap(
+      await supabase
+        .from('bookings')
+        .update({ email: a.email })
+        .eq('id', a.bookingId)
+        .select('id')
+    ) as { id: string }[]
+    if (!rows.length) throw new Error('ไม่มีสิทธิ์แก้ไขการจองนี้')
+  })
+
 export const useChangeBookingTables = () =>
   useBookingMutation(
     async (a: { bookingId: string; tableIds: string[]; note?: string }) =>
