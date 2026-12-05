@@ -116,6 +116,7 @@ export function CheckoutDialog(props: Props) {
         {done ? (
           <Done
             booking={done}
+            event={props.event}
             onClose={() => {
               setDone(null)
               props.onOpenChange(false)
@@ -197,8 +198,8 @@ function BookingFormView({
     customer_name: !f.customer_name.trim() && 'กรอกชื่อผู้ติดต่อ',
     phone: !/^0\d{8,9}$/.test(phone) && 'เบอร์โทร 10 หลัก เช่น 0812345678',
     email: !/^\S+@\S+\.\S+$/.test(f.email.trim()) && 'กรอกอีเมลให้ถูกต้อง',
-    pay: plan.error ?? (false as const),
-    slip: !slip && 'ต้องแนบสลิปก่อนยืนยันการจอง',
+    // the amount only matters when a slip is attached now; without one the customer pays later
+    pay: slip && plan.error ? plan.error : (false as const),
   }
   const firstError = Object.values(errors).find(Boolean)
   const err = (k: keyof typeof errors) => tried && errors[k]
@@ -215,8 +216,8 @@ function BookingFormView({
         eventId: event.id,
         tableIds: tables.map((t) => t.id),
         form: { ...f, phone, email: f.email.trim() },
-        slip: slip!,
-        slipAmount: plan.amount,
+        slip,
+        slipAmount: slip ? plan.amount : null,
         logo,
       },
       {
@@ -371,18 +372,23 @@ function BookingFormView({
           onChoice={setPayChoice}
           typed={payTyped}
           onTyped={setPayTyped}
-          showError={tried}
+          showError={tried && !!slip}
         />
 
         <FilePick
           id='f-slip'
           label='สลิปโอนเงิน'
-          hint='จำเป็น · ไม่แนบสลิปจะจองไม่สำเร็จ'
+          hint='ไม่บังคับ · ชำระทีหลังผ่านลิงก์ได้'
           placeholder='SLIP'
           file={slip}
           onChange={setSlip}
-          error={err('slip')}
         />
+        {!slip && (
+          <p className='-mt-2 text-xs text-muted-foreground'>
+            ยังไม่แนบสลิปก็จองได้ เราจะส่งลิงก์ชำระเงินให้ทางอีเมล
+            โต๊ะจะถูกล็อกไว้จนกว่าผู้จัดจะยืนยันหรือยกเลิก
+          </p>
+        )}
         <DevSlipToggle />
         <FilePick
           id='f-logo'
@@ -394,8 +400,8 @@ function BookingFormView({
           check={checkLogo}
         />
         <p className='-mt-2 text-xs text-muted-foreground'>
-          รองรับ JPG / PNG / WebP · ภาพสี่เหลี่ยมจัตุรัส แนะนำ 1000×1000 px
-          (อย่างน้อย {LOGO_MIN}×{LOGO_MIN} px) · โลโก้จะแสดงบนโต๊ะในผัง
+          รองรับ JPG / PNG / WebP · ภาพสี่เหลี่ยมจัตุรัส แนะนำ 1000×1000 px (อย่างน้อย{' '}
+          {LOGO_MIN}×{LOGO_MIN} px) · โลโก้จะแสดงบนโต๊ะในผัง
         </p>
       </div>
 
@@ -648,9 +654,11 @@ function FilePick({
 
 function Done({
   booking,
+  event,
   onClose,
 }: {
   booking: CreatedBooking
+  event: McEvent
   onClose: () => void
 }) {
   return (
@@ -660,6 +668,9 @@ function Done({
         bookingNo={booking.booking_no}
         total={booking.total_amount}
         initial={booking.verify}
+        noSlip={!booking.verify}
+        minPercent={event.installment_min_percent}
+        dueAt={event.installment_due_at}
         title={(t) => <DialogTitle className='text-xl'>{t}</DialogTitle>}
         description={(t) => <DialogDescription>{t}</DialogDescription>}
         onClose={onClose}

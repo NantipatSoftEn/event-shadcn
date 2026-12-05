@@ -56,15 +56,14 @@ export function SlipForm({
       {
         onSuccess: (check) => {
           if (check.cancelled) {
-            toast.error(
-              `${check.message} ส่งสลิปไม่ผ่านครบ 3 ครั้ง การจองถูกยกเลิกแล้ว`
-            )
+            toast.error(`${check.message} ส่งสลิปไม่ผ่านครบ 3 ครั้ง การจองถูกยกเลิกแล้ว`)
             onDone(check)
             return
           }
           if (check.rejected) {
             setFailure(
-              check.attempts_left != null && check.retry_until
+              check.attempts_left != null &&
+                check.payment?.status === 'pending_payment'
                 ? `${check.message} (ส่งได้อีก ${check.attempts_left} ครั้ง)`
                 : check.message
             )
@@ -98,9 +97,7 @@ export function SlipForm({
         >
           <div className='font-semibold'>สลิปไม่ผ่านการตรวจ</div>
           <div>{failure}</div>
-          <div className='mt-1 text-xs'>
-            เลือกรูปสลิปที่ถูกต้องแล้วส่งใหม่ได้เลย
-          </div>
+          <div className='mt-1 text-xs'>เลือกรูปสลิปที่ถูกต้องแล้วส่งใหม่ได้เลย</div>
         </div>
       )}
       <PayChoiceBox

@@ -87,3 +87,32 @@ describe('missingM7', () => {
     ])
   })
 })
+
+describe('discounts', () => {
+  it('shows full price, discount and the net total', () => {
+    const { html, text } = renderMayucard7(
+      booking({ subtotal_amount: 3500, discount_amount: 1000, total_amount: 2500 }),
+      QR
+    )
+    expect(text).toContain('ราคาเต็ม: 3,500 บาท')
+    expect(text).toContain('ส่วนลด: -1,000 บาท')
+    expect(text).toContain('ยอดสุทธิ: 2,500 บาท')
+    expect(html).toContain('ราคาเต็ม')
+  })
+
+  it('marks a free booking and does not claim a payment', () => {
+    const { text } = renderMayucard7(
+      booking({ subtotal_amount: 3500, discount_amount: 3500, total_amount: 0, is_free: true }),
+      QR
+    )
+    expect(text).toContain('ส่วนลด (ฟรี): -3,500 บาท')
+    expect(text).toContain('ยอดสุทธิ: 0 บาท')
+    expect(text).not.toContain('ได้รับการชำระเงิน')
+  })
+
+  it('keeps the old layout without a discount', () => {
+    const { text } = renderMayucard7(booking(), QR)
+    expect(text).not.toContain('ราคาเต็ม')
+    expect(text).toContain('ยอดที่ชำระแล้ว: 3,500 บาท')
+  })
+})

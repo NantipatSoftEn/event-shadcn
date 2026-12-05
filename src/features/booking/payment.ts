@@ -1,6 +1,7 @@
 // Installment (ทยอยโอน) money rules, pure so they can be unit tested.
 // The database applies the same rules in public.payment_next_status / installment_min_amount
-// (supabase/migrations/20261206010000_installment_payments.sql): keep the two in step.
+// (supabase/migrations/20261206010000_installment_payments.sql, payment_next_status redefined in
+// 20261206040000_no_slip_booking.sql): keep the two in step.
 import { format } from 'date-fns'
 import { th } from 'date-fns/locale'
 import type { BookingStatus } from '@/features/events/data/types'
@@ -34,7 +35,8 @@ export function nextStatus(a: {
   if (!ACTIVE.includes(current)) return current
   if (reviewOverpaid && paid > total && current !== 'confirmed')
     return 'awaiting_review'
-  if (paid > 0 && paid >= total) return 'confirmed'
+  // nothing to pay (free, or discounted down to what was paid) counts as paid in full
+  if (paid >= total && (paid > 0 || total <= 0)) return 'confirmed'
   if (secured || current === 'partially_paid' || current === 'confirmed')
     return 'partially_paid'
   if (minPercent != null && paid > 0 && paid >= minAmountOf(total, minPercent))

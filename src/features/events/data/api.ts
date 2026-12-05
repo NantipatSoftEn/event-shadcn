@@ -507,9 +507,17 @@ export const useResumeBooking = () =>
     )
   )
 
-export const useReleaseExpired = () =>
+/** Admin discount: `free` makes the whole price the discount; else `amount` baht off (0 removes it). */
+export const useSetBookingDiscount = () =>
   useBookingMutation(
-    async () => unwrap(await supabase.rpc('release_expired_holds')) as number
+    async (a: { bookingId: string; amount: number; free: boolean }) =>
+      unwrap(
+        await supabase.rpc('set_booking_discount', {
+          p_booking_id: a.bookingId,
+          p_amount: Math.round(a.amount),
+          p_free: a.free,
+        })
+      )
   )
 
 // ------------------------------------------------------------------ dashboard

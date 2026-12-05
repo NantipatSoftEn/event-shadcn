@@ -31,7 +31,7 @@ describe('minAmountOf', () => {
 })
 
 describe('nextStatus', () => {
-  it('stays pending (hold restarts in the database) below the minimum', () => {
+  it('stays pending (no hold timer) below the minimum', () => {
     expect(nextStatus({ ...base, paid: 1000 })).toBe('pending_payment')
     expect(
       nextStatus({ ...base, current: 'awaiting_review', paid: 1000 })
@@ -52,6 +52,25 @@ describe('nextStatus', () => {
     expect(nextStatus({ ...base, current: 'partially_paid', paid: 2600 })).toBe(
       'awaiting_review'
     )
+  })
+  it('confirms a free booking with nothing paid', () => {
+    expect(nextStatus({ ...base, total: 0, paid: 0 })).toBe('confirmed')
+    expect(
+      nextStatus({ ...base, current: 'awaiting_review', total: 0, paid: 0 })
+    ).toBe('confirmed')
+  })
+  it('confirms when a discount brings the total down to what was paid', () => {
+    expect(
+      nextStatus({
+        ...base,
+        current: 'partially_paid',
+        total: 1250,
+        paid: 1250,
+      })
+    ).toBe('confirmed')
+  })
+  it('leaves an unpaid booking that still owes money as it is', () => {
+    expect(nextStatus({ ...base, paid: 0 })).toBe('pending_payment')
   })
   it('confirms an overpayment an admin entered', () => {
     expect(nextStatus({ ...base, paid: 3000, reviewOverpaid: false })).toBe(

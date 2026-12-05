@@ -130,6 +130,15 @@ function PayView({ token, page: b }: { token: string; page: PayPageData }) {
       </section>
 
       <section className='grid gap-2 rounded-2xl border p-5'>
+        {b.discount_amount > 0 && (
+          <>
+            <Line label='ราคาเต็ม' value={`${baht(b.subtotal_amount)} บาท`} />
+            <Line
+              label={b.is_free ? 'ส่วนลด (ฟรี)' : 'ส่วนลด'}
+              value={`-${baht(b.discount_amount)} บาท`}
+            />
+          </>
+        )}
         <Line label='ยอดรวมที่ต้องชำระ' value={`${baht(s.total)} บาท`} />
         <Line
           label='ชำระแล้ว'
@@ -152,13 +161,6 @@ function PayView({ token, page: b }: { token: string; page: PayPageData }) {
             label='ชำระครบภายใน'
             value={due}
             className={cn(overdue && 'font-semibold text-destructive')}
-          />
-        )}
-        {b.status === 'pending_payment' && b.expires_at && (
-          <Line
-            label='โต๊ะล็อกไว้ถึง'
-            value={dueText(b.expires_at) ?? '-'}
-            className='text-amber-700 dark:text-amber-400'
           />
         )}
         {s.overpaid > 0 && (

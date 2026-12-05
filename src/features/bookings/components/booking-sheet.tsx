@@ -52,6 +52,7 @@ import type {
 import { canChangeTables } from '../can-change'
 import { parseEmailInput } from '../email'
 import { approvedBySlip2Go, SLIP2GO_LABEL } from '../slip2go'
+import { DiscountBox } from './discount-box'
 import { PaymentLedger } from './payment-ledger'
 
 const dt = (s: string | null) =>
@@ -136,12 +137,6 @@ export function BookingSheet({
                 <dd>
                   <EmailField key={b.id} booking={b} />
                 </dd>
-                {b.expires_at && b.status === 'pending_payment' && (
-                  <>
-                    <dt className='text-muted-foreground'>ล็อกถึง</dt>
-                    <dd>{dt(b.expires_at)}</dd>
-                  </>
-                )}
                 {b.customer_note && (
                   <>
                     <dt className='text-muted-foreground'>ข้อความลูกค้า</dt>
@@ -172,11 +167,29 @@ export function BookingSheet({
                     <span className='tabular-nums'>{baht(b.power_fee)}</span>
                   </div>
                 )}
+                {b.discount_amount > 0 && (
+                  <>
+                    <div className='flex justify-between border-b px-3 py-2 text-sm'>
+                      <span>ราคาเต็ม</span>
+                      <span className='tabular-nums'>
+                        {baht(b.subtotal_amount)}
+                      </span>
+                    </div>
+                    <div className='flex justify-between border-b px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400'>
+                      <span>{b.is_free ? 'ส่วนลด (ฟรี)' : 'ส่วนลด'}</span>
+                      <span className='tabular-nums'>
+                        -{baht(b.discount_amount)}
+                      </span>
+                    </div>
+                  </>
+                )}
                 <div className='flex justify-between bg-muted/50 px-3 py-2 text-sm font-semibold'>
                   <span>ยอดที่ต้องชำระ</span>
                   <span className='tabular-nums'>{baht(b.total_amount)}</span>
                 </div>
               </div>
+
+              <DiscountBox key={`${b.id}-${b.discount_amount}`} booking={b} />
 
               <PaymentLedger booking={b} />
 
@@ -386,8 +399,7 @@ function SlipCard({
               approve.mutate(
                 { slipId: slip.id },
                 {
-                  onSuccess: () =>
-                    toast.success('อนุมัติสลิปแล้ว นับยอดเรียบร้อย'),
+                  onSuccess: () => toast.success('อนุมัติสลิปแล้ว นับยอดเรียบร้อย'),
                 }
               )
             }

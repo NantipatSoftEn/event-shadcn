@@ -138,8 +138,16 @@ export type Booking = {
   email: string | null
   line_id: string | null
   shop_name: string | null
+  /** full price (tables + power), before any discount */
+  subtotal_amount: number
+  /** baht off, set by an admin; a free booking's discount is the whole subtotal */
+  discount_amount: number
+  /** an admin made this booking free (stays free when tables change) */
+  is_free: boolean
+  /** what the customer must pay: subtotal_amount - discount_amount */
   total_amount: number
   status: BookingStatus
+  /** no longer set: bookings do not expire any more */
   expires_at: string | null
   customer_note: string | null
   product_category: string | null

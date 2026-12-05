@@ -46,8 +46,7 @@ export function PayLinkBox({ token }: { token: string }) {
         </Button>
       </div>
       <p className='text-xs text-muted-foreground'>
-        เก็บลิงก์นี้ไว้ ใช้โอนส่วนที่เหลือและดูประวัติการชำระ
-        (อย่าส่งต่อให้คนอื่น)
+        เก็บลิงก์นี้ไว้ ใช้โอนส่วนที่เหลือและดูประวัติการชำระ (อย่าส่งต่อให้คนอื่น)
       </p>
     </div>
   )
@@ -62,6 +61,9 @@ export function PaymentResult({
   bookingNo,
   total,
   initial,
+  noSlip = false,
+  minPercent = null,
+  dueAt = null,
   title,
   description = (t) => <p className='text-sm text-muted-foreground'>{t}</p>,
   onClose,
@@ -70,6 +72,11 @@ export function PaymentResult({
   bookingNo: string
   total: number
   initial: SlipCheck | undefined
+  /** booked without a slip: nothing paid yet, pay later through the link */
+  noSlip?: boolean
+  /** the event's installment minimum and due date, used until a slip result says otherwise */
+  minPercent?: number | null
+  dueAt?: string | null
   /** renders the heading (a DialogTitle inside a dialog) */
   title: (text: string) => React.ReactNode
   /** renders the explanation (a DialogDescription inside a dialog) */
@@ -79,7 +86,11 @@ export function PaymentResult({
   const [check, setCheck] = useState(initial)
   const [more, setMore] = useState(false)
   const p = check?.payment ?? null
-  const s = summarize(p?.total ?? total, p?.paid ?? 0, p?.min_percent ?? null)
+  const s = summarize(
+    p?.total ?? total,
+    p?.paid ?? 0,
+    p ? p.min_percent : minPercent
+  )
   const cancelled = check?.cancelled === true
   const rejected = check?.rejected === true && !cancelled
   const status = p?.status
@@ -87,9 +98,13 @@ export function PaymentResult({
   const partial = status === 'partially_paid'
   const belowMin = !rejected && status === 'pending_payment' && s.paid > 0
   const overpaid = status === 'awaiting_review' && s.overpaid > 0
-  const hold = dueText(p?.expires_at ?? check?.retry_until)
-  const due = dueText(p?.due_at)
+  const due = dueText(p ? p.due_at : dueAt)
   const failed = cancelled || rejected
+  const unpaid = noSlip && !check
+  const attemptsLeft =
+    check?.attempts_left != null && status === 'pending_payment'
+      ? check.attempts_left
+      : null
 
   const [heading, desc] = confirmed
     ? ['ยืนยันการจองแล้ว', 'ชำระครบแล้ว โต๊ะเป็นของคุณ']
@@ -99,10 +114,7 @@ export function PaymentResult({
           `${check!.message} ส่งสลิปไม่ผ่านครบ 3 ครั้ง ระบบจึงยกเลิกการจองและปล่อยโต๊ะแล้ว ถ้ายังต้องการโต๊ะ กรุณาจองใหม่`,
         ]
       : rejected
-        ? [
-            'สลิปไม่ผ่านการตรวจ',
-            `ส่งสลิปใหม่ได้เลย โต๊ะยังล็อกไว้ให้${hold ? `ถึง ${hold}` : 'ชั่วคราว'} ถ้าเลยเวลานี้โต๊ะจะหลุด`,
-          ]
+        ? ['สลิปไม่ผ่านการตรวจ', 'ส่งสลิปใหม่ได้เลย ระหว่างนี้โต๊ะยังล็อกไว้ให้คุณ']
         : partial
           ? [
               'ชำระขั้นต่ำแล้ว โต๊ะล็อกไว้ให้คุณ',
@@ -111,42 +123,44 @@ export function PaymentResult({
           : belowMin
             ? [
                 `ได้รับแล้ว ${baht(s.paid)} บาท`,
-                `ยังขาดอีก ${baht(s.shortOfMin)} บาท ถึงขั้นต่ำ ${baht(s.minAmount)} บาท` +
-                  (hold
-                    ? ` กรุณาโอนเพิ่มภายใน ${hold} มิฉะนั้นโต๊ะจะหลุด`
-                    : ''),
+                `ยังขาดอีก ${baht(s.shortOfMin)} บาท ถึงขั้นต่ำ ${baht(s.minAmount)} บาท โอนเพิ่มได้ผ่านลิงก์ด้านล่าง`,
               ]
             : overpaid
               ? [
                   'ได้รับเงินแล้ว รอผู้จัดตรวจ',
                   `ยอดที่โอนเกินยอดที่ต้องชำระ ${baht(s.overpaid)} บาท ผู้จัดจะตรวจและติดต่อคืนส่วนเกิน`,
                 ]
-              : check?.result === 'failed'
+              : unpaid
                 ? [
-                    'ส่งการจองเรียบร้อย',
-                    `สลิปยังไม่ผ่าน: ${check.message} ผู้จัดจะตรวจอีกครั้ง ระหว่างนี้โต๊ะยังล็อกไว้ให้คุณ`,
+                    'จองเรียบร้อย รอชำระเงิน',
+                    `โอนเงิน ${baht(s.total)} บาท แล้วแนบสลิปผ่านลิงก์ด้านล่างได้เลย${due ? ` (ชำระครบภายใน ${due})` : ''} เราส่งลิงก์นี้ไปทางอีเมลของคุณด้วย`,
                   ]
-                : [
-                    'ส่งการจองเรียบร้อย',
-                    'ผู้จัดจะตรวจสลิปและยืนยันการจองให้ ระหว่างนี้โต๊ะถูกล็อกไว้ให้คุณแล้ว',
-                  ]
+                : check?.result === 'failed'
+                  ? [
+                      'ส่งการจองเรียบร้อย',
+                      `สลิปยังไม่ผ่าน: ${check.message} ผู้จัดจะตรวจอีกครั้ง ระหว่างนี้โต๊ะยังล็อกไว้ให้คุณ`,
+                    ]
+                  : [
+                      'ส่งการจองเรียบร้อย',
+                      'ผู้จัดจะตรวจสลิปและยืนยันการจองให้ ระหว่างนี้โต๊ะถูกล็อกไว้ให้คุณแล้ว',
+                    ]
 
   const Icon = failed
     ? CircleAlert
-    : belowMin
+    : belowMin || unpaid
       ? Clock
       : partial
         ? Wallet
         : CircleCheck
   const tone = failed
     ? 'text-destructive'
-    : belowMin
+    : belowMin || unpaid
       ? 'text-amber-500'
       : partial
         ? 'text-sky-500'
         : 'text-emerald-500'
 
-  const showForm = rejected || belowMin || (partial && more)
+  const showForm = rejected || belowMin || ((partial || unpaid) && more)
 
   return (
     <div className='grid justify-items-center gap-3 text-center'>
@@ -170,15 +184,15 @@ export function PaymentResult({
       {showForm && (
         <div className='w-full text-start'>
           <SlipForm
-            key={`${check?.retry_until ?? ''}-${s.paid}`}
+            key={`${check?.attempts ?? ''}-${s.paid}`}
             token={token}
             bookingNo={bookingNo}
             summary={s}
-            dueAt={p?.due_at ?? null}
+            dueAt={p ? p.due_at : dueAt}
             initialFailure={
               rejected
-                ? check?.attempts_left != null && check.retry_until
-                  ? `${check.message} (ส่งได้อีก ${check.attempts_left} ครั้ง)`
+                ? attemptsLeft != null
+                  ? `${check?.message} (ส่งได้อีก ${attemptsLeft} ครั้ง)`
                   : check?.message
                 : undefined
             }
@@ -189,13 +203,13 @@ export function PaymentResult({
           />
         </div>
       )}
-      {partial && !more && (
+      {(partial || unpaid) && !more && (
         <Button
           variant='outline'
           className='rounded-full'
           onClick={() => setMore(true)}
         >
-          <Wallet /> ชำระส่วนที่เหลือตอนนี้
+          <Wallet /> {unpaid ? 'แนบสลิปตอนนี้' : 'ชำระส่วนที่เหลือตอนนี้'}
         </Button>
       )}
       <Button

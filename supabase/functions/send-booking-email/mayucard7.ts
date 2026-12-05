@@ -1,7 +1,12 @@
 // MAYUCARD 7 (Christmas Party) booking confirmation email, from the brief
 // "MAYUCARD-7-Booking-Confirmation-Brief-TH.docx". Event details are fixed for this event;
 // booking details come from the booking. Pure: no Deno or network, so it can be unit tested.
-import { type EmailBooking, type RenderedEmail, escapeHtml as e } from './template.ts'
+import {
+  type EmailBooking,
+  type RenderedEmail,
+  escapeHtml as e,
+  priceLines,
+} from './template.ts'
 
 export const M7 = {
   title: 'MAYUCARD 7',
@@ -59,6 +64,12 @@ export function renderMayucard7(
   logoUrl?: string
 ): RenderedEmail {
   const showPower = b.needs_power && b.power_fee > 0
+  const price = priceLines(b)
+  const thanks = `ขอบคุณที่ร่วมเป็นส่วนหนึ่งของงาน ${M7.title} ${
+    b.is_free
+      ? 'ทีมงานยืนยันการจองบูธของท่านเรียบร้อยแล้ว'
+      : 'ทีมงานได้รับการชำระเงินและยืนยันการจองบูธของท่านเรียบร้อยแล้ว'
+  }`
   const subject = subjectM7(b)
   const wrap = 'word-break:break-word;overflow-wrap:anywhere;'
 
@@ -111,7 +122,7 @@ ${
 
 <tr><td align="center" style="padding:26px 24px 6px;">
 <div style="font-size:22px;line-height:30px;font-weight:700;color:${RED};">✓ ยืนยันการจองบูธเรียบร้อยแล้ว</div>
-<div style="font-size:16px;line-height:25px;color:${INK};margin-top:10px;">ขอบคุณที่ร่วมเป็นส่วนหนึ่งของงาน ${M7.title} ทีมงานได้รับการชำระเงินและยืนยันการจองบูธของท่านเรียบร้อยแล้ว</div>
+<div style="font-size:16px;line-height:25px;color:${INK};margin-top:10px;">${thanks}</div>
 </td></tr>
 
 <tr><td align="center" style="padding:14px 24px 8px;">
@@ -130,7 +141,8 @@ ${row('ร้านค้า / แบรนด์', e(b.shop_name?.trim() || '-'
 ${row('ชื่อผู้จอง', e(b.customer_name))}
 ${row('หมายเลขบูธ / โซน', booths || '-')}
 ${showPower ? row('ค่าไฟฟ้า (ต่อร้าน)', e(bahtM7(b.power_fee))) : ''}
-${row('ยอดที่ชำระแล้ว', e(bahtM7(b.total_amount)), true)}
+${price.discount > 0 ? row('ราคาเต็ม', e(bahtM7(price.subtotal))) + row(price.discountLabel, e(`-${bahtM7(price.discount)}`)) : ''}
+${row(price.totalLabel, e(bahtM7(b.total_amount)), true)}
 </table>`
 )}
 
@@ -191,7 +203,7 @@ ${section(
     M7.kind,
     '',
     'ยืนยันการจองบูธเรียบร้อยแล้ว',
-    `ขอบคุณที่ร่วมเป็นส่วนหนึ่งของงาน ${M7.title} ทีมงานได้รับการชำระเงินและยืนยันการจองบูธของท่านเรียบร้อยแล้ว`,
+    thanks,
     '',
     `หมายเลขการจอง: ${b.booking_no}`,
     '',
@@ -200,7 +212,13 @@ ${section(
     `ชื่อผู้จอง: ${b.customer_name}`,
     ...b.tables.map((t) => `บูธ ${t.code}${t.zone ? ` · โซน ${t.zone}` : ''}`),
     ...(showPower ? [`ค่าไฟฟ้า (ต่อร้าน): ${bahtM7(b.power_fee)}`] : []),
-    `ยอดที่ชำระแล้ว: ${bahtM7(b.total_amount)}`,
+    ...(price.discount > 0
+      ? [
+          `ราคาเต็ม: ${bahtM7(price.subtotal)}`,
+          `${price.discountLabel}: -${bahtM7(price.discount)}`,
+        ]
+      : []),
+    `${price.totalLabel}: ${bahtM7(b.total_amount)}`,
     '',
     'รายละเอียดงาน',
     M7.dates,

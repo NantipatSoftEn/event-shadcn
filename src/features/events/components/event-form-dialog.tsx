@@ -225,16 +225,7 @@ function EventForm({
           />
         </div>
       </div>
-      <div className='grid gap-2'>
-        <Label htmlFor='ev-hold'>เวลาล็อกโต๊ะรอชำระ (นาที)</Label>
-        <Input
-          id='ev-hold'
-          type='number'
-          min={1}
-          value={f.hold_minutes}
-          onChange={(e) => set('hold_minutes', Number(e.target.value))}
-        />
-      </div>
+      {/* hold_minutes is no longer used: bookings never expire (kept in the form data as is) */}
       <div className='grid gap-3 rounded-lg border p-3'>
         <p className='text-sm font-medium'>บัญชีรับโอน</p>
         <div className='grid grid-cols-2 gap-3'>
@@ -276,9 +267,7 @@ function EventForm({
       </div>
       <div className='grid gap-3 rounded-lg border p-3'>
         <div>
-          <p className='text-sm font-medium'>
-            ติดต่อผู้จัด (ในอีเมลยืนยันการจอง)
-          </p>
+          <p className='text-sm font-medium'>ติดต่อผู้จัด (ในอีเมลยืนยันการจอง)</p>
           <p className='text-xs text-muted-foreground'>
             ไม่บังคับ · เว้นว่างไว้ อีเมลจะไม่แสดงส่วนติดต่อ
           </p>
@@ -318,8 +307,8 @@ function EventForm({
               ให้ทยอยโอนได้ (ชำระไม่เต็มจำนวน)
             </span>
             <span className='block text-xs text-muted-foreground'>
-              ลูกค้าโอนถึงขั้นต่ำแล้วโต๊ะล็อกไว้ให้ (สถานะ ชำระบางส่วน)
-              ครบยอดแล้วยืนยันอัตโนมัติ · ไม่เลือก = ต้องโอนเต็มจำนวน
+              ลูกค้าโอนถึงขั้นต่ำแล้วโต๊ะล็อกไว้ให้ (สถานะ ชำระบางส่วน) ครบยอดแล้วยืนยันอัตโนมัติ
+              · ไม่เลือก = ต้องโอนเต็มจำนวน
             </span>
           </span>
         </label>
@@ -347,8 +336,7 @@ function EventForm({
                 onChange={(e) => set('installment_due_at', e.target.value)}
               />
               <p className='text-xs text-muted-foreground'>
-                เลยกำหนดแล้วระบบไม่ยกเลิกเอง แค่ขึ้นป้าย &quot;เกินกำหนด&quot;
-                ในหลังบ้าน
+                เลยกำหนดแล้วระบบไม่ยกเลิกเอง แค่ขึ้นป้าย &quot;เกินกำหนด&quot; ในหลังบ้าน
               </p>
             </div>
           </div>

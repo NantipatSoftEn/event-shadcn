@@ -27,6 +27,7 @@ import type {
   BoothTable,
   BookingWithDetails,
 } from '@/features/events/data/types'
+import { discountAfterChange } from '../discount'
 
 /** Admin picks the booking's new tables on the floorplan. */
 export function ChangeTablesDialog({
@@ -96,7 +97,14 @@ function ChangeTablesBody({
 
   // electricity is charged once per shop, not per table
   const power = b.needs_power ? (event?.power_fee ?? 0) : 0
-  const newTotal = chosen.reduce((s, t) => s + priceOf(t, zones), 0) + power
+  const newSubtotal = chosen.reduce((s, t) => s + priceOf(t, zones), 0) + power
+  // free stays free; a baht discount stays the same baht (capped at the new price)
+  const newDiscount = discountAfterChange(
+    newSubtotal,
+    b.discount_amount ?? 0,
+    b.is_free ?? false
+  )
+  const newTotal = newSubtotal - newDiscount
   const diff = newTotal - b.total_amount
   const unchanged =
     picked.size === currentIds.size &&
@@ -146,12 +154,10 @@ function ChangeTablesBody({
   return (
     <>
       <DialogHeader className='border-b px-6 pt-6 pb-4 text-start'>
-        <DialogTitle>
-          เปลี่ยนโต๊ะ · {b.shop_name || b.customer_name}
-        </DialogTitle>
+        <DialogTitle>เปลี่ยนโต๊ะ · {b.shop_name || b.customer_name}</DialogTitle>
         <DialogDescription>
-          {b.booking_no} · แตะโต๊ะบนผังเพื่อเพิ่มหรือเอาออก
-          โต๊ะเดิมของร้านนี้เลือกได้ โต๊ะที่ไม่ได้เลือกจะถูกปลดให้ว่าง
+          {b.booking_no} · แตะโต๊ะบนผังเพื่อเพิ่มหรือเอาออก โต๊ะเดิมของร้านนี้เลือกได้
+          โต๊ะที่ไม่ได้เลือกจะถูกปลดให้ว่าง
         </DialogDescription>
       </DialogHeader>
 
@@ -187,13 +193,17 @@ function ChangeTablesBody({
               {chosen.length ? (
                 chosen.map(chip)
               ) : (
-                <span className='text-sm text-destructive'>
-                  ยังไม่ได้เลือกโต๊ะ
-                </span>
+                <span className='text-sm text-destructive'>ยังไม่ได้เลือกโต๊ะ</span>
               )}
             </div>
             <span className='text-sm tabular-nums'>
               {baht(newTotal)}
+              {newDiscount > 0 && (
+                <span className='ms-1 text-xs text-muted-foreground'>
+                  ({b.is_free ? 'ฟรี' : `ลด ${baht(newDiscount)}`} จาก{' '}
+                  {baht(newSubtotal)})
+                </span>
+              )}
               {diff !== 0 && (
                 <span
                   className={cn(
@@ -201,9 +211,7 @@ function ChangeTablesBody({
                     diff > 0 ? 'text-amber-600' : 'text-emerald-600'
                   )}
                 >
-                  {diff > 0
-                    ? `เก็บเพิ่ม ${baht(diff)}`
-                    : `คืนเงิน ${baht(-diff)}`}
+                  {diff > 0 ? `เก็บเพิ่ม ${baht(diff)}` : `คืนเงิน ${baht(-diff)}`}
                 </span>
               )}
             </span>

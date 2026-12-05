@@ -67,6 +67,7 @@ export type CreatedBooking = {
   expires_at: string | null
   /** secret for the customer's pay page /pay/<token> */
   pay_token: string
+  /** the slip check; missing when the customer booked without a slip (pays later) */
   verify?: SlipCheck
   /** the phone used to book, so the customer can send a new slip right away */
   phone?: string
@@ -91,9 +92,12 @@ export type SlipCheck = {
   result: 'passed' | 'failed' | 'error' | 'skipped'
   confirmed: boolean
   message: string
-  /** the slip failed and was rejected; a new one can be sent until retry_until */
+  /** the slip failed and was rejected; a new one can be sent (no time limit) */
   rejected?: boolean
+  /** always null now: bookings no longer expire */
   retry_until?: string | null
+  /** failed slips so far on this booking */
+  attempts?: number
   /** the 3rd failed slip: the booking was cancelled and its tables freed */
   cancelled?: boolean
   attempts_left?: number
@@ -141,19 +145,23 @@ async function upload(bucket: 'slips' | 'logos', folder: string, file: File) {
   return path
 }
 
-/** Upload slip (and logo), then book the tables in one database call. */
+/**
+ * Upload the slip (if any) and logo, then book the tables in one database call.
+ * Without a slip the booking waits for payment (no time limit) and the customer pays later
+ * through the pay link; the database emails that link.
+ */
 export function useCreateBooking() {
   return useMutation({
     mutationFn: async (a: {
       eventId: string
       tableIds: string[]
       form: BookingForm
-      slip: File
+      slip: File | null
       slipAmount: number | null
       logo: File | null
     }) => {
       const [slipPath, logoPath] = await Promise.all([
-        upload('slips', a.eventId, a.slip),
+        a.slip ? upload('slips', a.eventId, a.slip) : Promise.resolve(null),
         a.logo ? upload('logos', a.eventId, a.logo) : Promise.resolve(null),
       ])
       const rows = unwrap(
@@ -170,10 +178,12 @@ export function useCreateBooking() {
           p_needs_power: a.form.needs_power,
           p_logo_path: logoPath,
           p_slip_path: slipPath,
-          p_slip_amount: a.slipAmount == null ? null : Math.round(a.slipAmount),
+          p_slip_amount:
+            !slipPath || a.slipAmount == null ? null : Math.round(a.slipAmount),
         })
       ) as CreatedBooking[]
       const booking = rows[0]
+      if (!slipPath) return { ...booking, phone: a.form.phone }
       const verify = await checkSlip({ bookingId: booking.booking_id })
       return { ...booking, verify, phone: a.form.phone }
     },
@@ -209,6 +219,11 @@ export type PayPage = {
   status: BookingStatus
   shop_name: string | null
   customer_name: string
+  /** full price before any discount */
+  subtotal_amount: number
+  discount_amount: number
+  is_free: boolean
+  /** what must be paid: full price less the discount */
   total_amount: number
   paid_amount: number
   power_fee: number

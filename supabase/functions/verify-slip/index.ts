@@ -15,9 +15,9 @@
 //   SLIP2GO_API_URL       API host from the Slip2Go dashboard, without a trailing slash
 //   SLIP2GO_SECRET_KEY    API secret from the Slip2Go dashboard
 //   SLIP2GO_AUTO_APPROVE  "false" to only check and leave confirming to admins (default true)
-//   SLIP2GO_AUTO_REJECT   "false" to leave failed slips to admins (default true: reject them
-//                         and give the customer the event's hold time to send a new slip;
-//                         the 3rd failed slip cancels the booking and frees its tables)
+//   SLIP2GO_AUTO_REJECT   "false" to leave failed slips to admins (default true: reject them;
+//                         the customer can send a new slip with no time limit, and the 3rd
+//                         failed slip cancels a booking with no money and frees its tables)
 //   SLIP2GO_ALLOW_MOCK    TEST ONLY: "true" lets a request's "mock" skip Slip2Go (no quota) and
 //                         make up that result, labelled [MOCK] with code MOCK. Anyone can send
 //                         "mock", so delete this before real customers book.

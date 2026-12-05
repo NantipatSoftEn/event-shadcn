@@ -17,8 +17,11 @@ const searchSchema = z.object({
     .optional()
     .catch(undefined),
   event: z.string().optional().catch(undefined),
-  /** extra filters on money: overdue, owes a refund, stranded */
-  flag: z.enum(['overdue', 'refund', 'stranded']).optional().catch(undefined),
+  /** extra filters on money: not paid yet, overdue, owes a refund, stranded */
+  flag: z
+    .enum(['unpaid', 'overdue', 'refund', 'stranded'])
+    .optional()
+    .catch(undefined),
 })
 
 export const Route = createFileRoute('/admin/_authenticated/bookings/')({

@@ -4,7 +4,14 @@ export type EmailBooking = {
   booking_no: string
   customer_name: string
   shop_name: string | null
+  /** what the customer pays: the full price less any discount */
   total_amount: number
+  /** the full price before the discount (missing on old callers: same as total_amount) */
+  subtotal_amount?: number
+  /** baht off, set by an admin */
+  discount_amount?: number
+  /** an admin made the booking free */
+  is_free?: boolean
   power_fee: number
   needs_power: boolean
   event: {
@@ -32,6 +39,18 @@ export const escapeHtml = (s: string) =>
     .replace(/'/g, '&#39;')
 
 export const baht = (n: number) => `${n.toLocaleString('th-TH')} บาท`
+
+/** Full price, discount and the amount paid, for the money rows of a confirmation email. */
+export function priceLines(b: EmailBooking) {
+  const discount = Math.max(0, Number(b.discount_amount ?? 0))
+  const subtotal = Number(b.subtotal_amount ?? b.total_amount + discount)
+  return {
+    discount,
+    subtotal,
+    discountLabel: b.is_free ? 'ส่วนลด (ฟรี)' : 'ส่วนลด',
+    totalLabel: discount > 0 ? 'ยอดสุทธิ' : 'ยอดที่ชำระแล้ว',
+  }
+}
 
 const dayFmt = new Intl.DateTimeFormat('th-TH', {
   timeZone: TZ,
@@ -85,6 +104,7 @@ export function renderConfirmation(b: EmailBooking): RenderedEmail {
   const ev = b.event
   const when = ev ? eventDateText(ev.starts_at, ev.ends_at) : null
   const showPower = b.needs_power && b.power_fee > 0
+  const price = priceLines(b)
   const contactEmail = ev?.contact_email?.trim() || null
   const contactLine = ev?.contact_line?.trim() || null
   const e = escapeHtml
@@ -150,7 +170,8 @@ ${b.shop_name ? `<div><span style="color:#666;">ร้าน / แบรนด�
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
 ${tableRows}
 ${showPower ? row('ค่าไฟฟ้า', e(baht(b.power_fee))) : ''}
-${row('ยอดที่ชำระแล้ว', e(baht(b.total_amount)), true)}
+${price.discount > 0 ? row('ราคาเต็ม', e(baht(price.subtotal))) + row(price.discountLabel, e(`-${baht(price.discount)}`)) : ''}
+${row(price.totalLabel, e(baht(b.total_amount)), true)}
 </table>
 </td></tr>
 ${
@@ -188,7 +209,12 @@ ${contactItems.map((c) => `<div>${c}</div>`).join('\n')}
   for (const t of b.tables)
     lines.push(`โต๊ะ ${t.code}${t.zone ? ` (โซน ${t.zone})` : ''}: ${baht(t.price)}`)
   if (showPower) lines.push(`ค่าไฟฟ้า: ${baht(b.power_fee)}`)
-  lines.push(`ยอดที่ชำระแล้ว: ${baht(b.total_amount)}`)
+  if (price.discount > 0)
+    lines.push(
+      `ราคาเต็ม: ${baht(price.subtotal)}`,
+      `${price.discountLabel}: -${baht(price.discount)}`
+    )
+  lines.push(`${price.totalLabel}: ${baht(b.total_amount)}`)
   if (contactEmail || contactLine) {
     lines.push('', 'ติดต่อผู้จัดงาน')
     if (contactEmail) lines.push(`อีเมล: ${contactEmail}`)

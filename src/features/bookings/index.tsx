@@ -2,8 +2,7 @@ import { useMemo, useState } from 'react'
 import { formatDistanceToNow, format } from 'date-fns'
 import { getRouteApi } from '@tanstack/react-router'
 import { th } from 'date-fns/locale'
-import { ArrowLeftRight, RefreshCw, Store } from 'lucide-react'
-import { toast } from 'sonner'
+import { ArrowLeftRight, Store } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -28,7 +27,6 @@ import {
   useBookings,
   useBookingsRealtime,
   useEvents,
-  useReleaseExpired,
   useLogoUrls,
 } from '@/features/events/data/api'
 import { baht, bookingStatusLabel } from '@/features/events/data/constants'
@@ -70,7 +68,6 @@ export function Bookings() {
   const [moveId, setMoveId] = useState<string | null>(null)
   const { data: events = [] } = useEvents()
   const { data = [], isLoading, error } = useBookings({ eventId, status })
-  const release = useReleaseExpired()
   useBookingsRealtime()
 
   const rows = useMemo(() => {
@@ -101,24 +98,7 @@ export function Bookings() {
   return (
     <AdminPage
       title='การจองและสลิป'
-      desc='ตรวจสลิปโอนเงิน อนุมัติหรือปฏิเสธ แล้วระบบจะอัปเดตสถานะโต๊ะให้เอง'
-      actions={
-        <Button
-          variant='outline'
-          onClick={() =>
-            release.mutate(undefined, {
-              onSuccess: (n) =>
-                toast.success(
-                  n
-                    ? `ปลดโต๊ะที่หมดเวลาแล้ว ${n} โต๊ะ`
-                    : 'ไม่มีการจองที่หมดเวลา'
-                ),
-            })
-          }
-        >
-          <RefreshCw /> ปลดโต๊ะที่หมดเวลา
-        </Button>
-      }
+      desc='ตรวจสลิปโอนเงิน อนุมัติหรือปฏิเสธ แล้วระบบจะอัปเดตสถานะโต๊ะให้เอง การจองที่ยังไม่ชำระไม่หมดเวลาเอง ยกเลิกได้ที่รายละเอียดการจอง'
     >
       <div className='flex flex-wrap items-center gap-2'>
         <Tabs
@@ -282,6 +262,18 @@ export function Bookings() {
                     {b.status === 'confirmed' && approvedBySlip2Go(slip) && (
                       <div className='mt-1 text-xs text-emerald-700 dark:text-emerald-400'>
                         {SLIP2GO_LABEL}
+                      </div>
+                    )}
+                    {m.unpaidDays != null && (
+                      <div
+                        className={
+                          m.unpaidDays >= 3
+                            ? 'mt-1 text-xs font-medium text-destructive'
+                            : 'mt-1 text-xs text-amber-700 dark:text-amber-400'
+                        }
+                        title='ยังไม่ได้ชำระเงิน นับจากวันที่จอง'
+                      >
+                        ค้าง {m.unpaidDays} วัน
                       </div>
                     )}
                     <MoneyBadges
