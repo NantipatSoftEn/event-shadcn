@@ -6,11 +6,10 @@ import { AdminPage } from '@/features/events/components/admin-page'
 import { useOpenEvents } from './api'
 import { BookingHeader } from './components/booking-header'
 
-type PickerMode = 'book' | 'view' | 'staff'
+type PickerMode = 'book' | 'staff'
 
 const TITLE: Record<PickerMode, string> = {
   book: 'เลือกงานที่จะจองโต๊ะ',
-  view: 'เลือกงานเพื่อดูผังร้านค้า',
   staff: 'เลือกงานที่จะจองโต๊ะให้ลูกค้า',
 }
 
@@ -33,12 +32,6 @@ function EventLink({
         {children}
       </Link>
     )
-  if (mode === 'view')
-    return (
-      <Link to='/map/$slug' params={params} className={className}>
-        {children}
-      </Link>
-    )
   return (
     <Link to='/book/$slug' params={params} className={className}>
       {children}
@@ -48,7 +41,7 @@ function EventLink({
 
 /**
  * / and /book: customers book in the only open event, or pick one.
- * /map: the shop map. /admin/book: staff book for a customer.
+ * /admin/book: staff book for a customer.
  */
 export function EventPicker({ mode = 'book' }: { mode?: PickerMode }) {
   const { data: events, isLoading } = useOpenEvents()
@@ -58,8 +51,6 @@ export function EventPicker({ mode = 'book' }: { mode?: PickerMode }) {
     const params = { slug: open[0].slug }
     if (mode === 'staff')
       return <Navigate to='/admin/book/$slug' params={params} replace />
-    if (mode === 'view')
-      return <Navigate to='/map/$slug' params={params} replace />
     return <Navigate to='/book/$slug' params={params} replace />
   }
   const list = (
