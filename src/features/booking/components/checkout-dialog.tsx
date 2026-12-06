@@ -43,6 +43,8 @@ type Props = {
   tables: BoothTable[]
   zones: Zone[]
   onBooked: () => void
+  /** fill the form from the signed-in user; off in the back office, where that is the admin */
+  prefill?: boolean
 }
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -144,6 +146,7 @@ function BookingFormView({
   zones,
   onOpenChange,
   onDone,
+  prefill = true,
 }: Props & { onDone: (b: CreatedBooking) => void }) {
   const [f, setF] = useState<BookingForm>(() => emptyForm(event))
   const [slip, setSlip] = useState<File | null>(null)
@@ -152,7 +155,8 @@ function BookingFormView({
   const [payChoice, setPayChoice] = useState<PayChoice>('full')
   const [payTyped, setPayTyped] = useState('')
   const create = useCreateBooking()
-  const { user } = useSession()
+  const { user: signedIn } = useSession()
+  const user = prefill ? signedIn : null
   // Signed in with Google: fill empty fields from last booking, then from the Google profile.
   // Done once per account while rendering (not in an effect), so later edits are kept.
   const [filledFor, setFilledFor] = useState<string | null>(null)
