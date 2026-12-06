@@ -25,6 +25,7 @@ import { Route as AdminAuthenticatedIndexRouteImport } from './routes/admin/_aut
 import { Route as AdminAuthenticatedSettingsRouteRouteImport } from './routes/admin/_authenticated/settings/route'
 import { Route as AdminAuthenticatedSlip2goIndexRouteImport } from './routes/admin/_authenticated/slip2go/index'
 import { Route as AdminAuthenticatedSettingsIndexRouteImport } from './routes/admin/_authenticated/settings/index'
+import { Route as AdminAuthenticatedFlowIndexRouteImport } from './routes/admin/_authenticated/flow/index'
 import { Route as AdminAuthenticatedEventsIndexRouteImport } from './routes/admin/_authenticated/events/index'
 import { Route as AdminAuthenticatedEmailIndexRouteImport } from './routes/admin/_authenticated/email/index'
 import { Route as AdminAuthenticatedBookingsIndexRouteImport } from './routes/admin/_authenticated/bookings/index'
@@ -120,6 +121,12 @@ const AdminAuthenticatedSettingsIndexRoute =
     path: '/',
     getParentRoute: () => AdminAuthenticatedSettingsRouteRoute,
   } as any)
+const AdminAuthenticatedFlowIndexRoute =
+  AdminAuthenticatedFlowIndexRouteImport.update({
+    id: '/flow/',
+    path: '/flow/',
+    getParentRoute: () => AdminAuthenticatedRouteRoute,
+  } as any)
 const AdminAuthenticatedEventsIndexRoute =
   AdminAuthenticatedEventsIndexRouteImport.update({
     id: '/events/',
@@ -211,6 +218,7 @@ export interface FileRoutesByFullPath {
   '/admin/bookings/': typeof AdminAuthenticatedBookingsIndexRoute
   '/admin/email/': typeof AdminAuthenticatedEmailIndexRoute
   '/admin/events/': typeof AdminAuthenticatedEventsIndexRoute
+  '/admin/flow/': typeof AdminAuthenticatedFlowIndexRoute
   '/admin/settings/': typeof AdminAuthenticatedSettingsIndexRoute
   '/admin/slip2go/': typeof AdminAuthenticatedSlip2goIndexRoute
   '/admin/events/$eventId/layout': typeof AdminAuthenticatedEventsEventIdLayoutRoute
@@ -238,6 +246,7 @@ export interface FileRoutesByTo {
   '/admin/bookings': typeof AdminAuthenticatedBookingsIndexRoute
   '/admin/email': typeof AdminAuthenticatedEmailIndexRoute
   '/admin/events': typeof AdminAuthenticatedEventsIndexRoute
+  '/admin/flow': typeof AdminAuthenticatedFlowIndexRoute
   '/admin/settings': typeof AdminAuthenticatedSettingsIndexRoute
   '/admin/slip2go': typeof AdminAuthenticatedSlip2goIndexRoute
   '/admin/events/$eventId/layout': typeof AdminAuthenticatedEventsEventIdLayoutRoute
@@ -268,6 +277,7 @@ export interface FileRoutesById {
   '/admin/_authenticated/bookings/': typeof AdminAuthenticatedBookingsIndexRoute
   '/admin/_authenticated/email/': typeof AdminAuthenticatedEmailIndexRoute
   '/admin/_authenticated/events/': typeof AdminAuthenticatedEventsIndexRoute
+  '/admin/_authenticated/flow/': typeof AdminAuthenticatedFlowIndexRoute
   '/admin/_authenticated/settings/': typeof AdminAuthenticatedSettingsIndexRoute
   '/admin/_authenticated/slip2go/': typeof AdminAuthenticatedSlip2goIndexRoute
   '/admin/_authenticated/events/$eventId/layout': typeof AdminAuthenticatedEventsEventIdLayoutRoute
@@ -299,6 +309,7 @@ export interface FileRouteTypes {
     | '/admin/bookings/'
     | '/admin/email/'
     | '/admin/events/'
+    | '/admin/flow/'
     | '/admin/settings/'
     | '/admin/slip2go/'
     | '/admin/events/$eventId/layout'
@@ -326,6 +337,7 @@ export interface FileRouteTypes {
     | '/admin/bookings'
     | '/admin/email'
     | '/admin/events'
+    | '/admin/flow'
     | '/admin/settings'
     | '/admin/slip2go'
     | '/admin/events/$eventId/layout'
@@ -355,6 +367,7 @@ export interface FileRouteTypes {
     | '/admin/_authenticated/bookings/'
     | '/admin/_authenticated/email/'
     | '/admin/_authenticated/events/'
+    | '/admin/_authenticated/flow/'
     | '/admin/_authenticated/settings/'
     | '/admin/_authenticated/slip2go/'
     | '/admin/_authenticated/events/$eventId/layout'
@@ -490,6 +503,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAuthenticatedSettingsIndexRouteImport
       parentRoute: typeof AdminAuthenticatedSettingsRouteRoute
     }
+    '/admin/_authenticated/flow/': {
+      id: '/admin/_authenticated/flow/'
+      path: '/flow'
+      fullPath: '/admin/flow/'
+      preLoaderRoute: typeof AdminAuthenticatedFlowIndexRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
+    }
     '/admin/_authenticated/events/': {
       id: '/admin/_authenticated/events/'
       path: '/events'
@@ -604,6 +624,7 @@ interface AdminAuthenticatedRouteRouteChildren {
   AdminAuthenticatedBookingsIndexRoute: typeof AdminAuthenticatedBookingsIndexRoute
   AdminAuthenticatedEmailIndexRoute: typeof AdminAuthenticatedEmailIndexRoute
   AdminAuthenticatedEventsIndexRoute: typeof AdminAuthenticatedEventsIndexRoute
+  AdminAuthenticatedFlowIndexRoute: typeof AdminAuthenticatedFlowIndexRoute
   AdminAuthenticatedSlip2goIndexRoute: typeof AdminAuthenticatedSlip2goIndexRoute
   AdminAuthenticatedEventsEventIdLayoutRoute: typeof AdminAuthenticatedEventsEventIdLayoutRoute
   AdminAuthenticatedEventsEventIdIndexRoute: typeof AdminAuthenticatedEventsEventIdIndexRoute
@@ -619,6 +640,7 @@ const AdminAuthenticatedRouteRouteChildren: AdminAuthenticatedRouteRouteChildren
     AdminAuthenticatedBookingsIndexRoute: AdminAuthenticatedBookingsIndexRoute,
     AdminAuthenticatedEmailIndexRoute: AdminAuthenticatedEmailIndexRoute,
     AdminAuthenticatedEventsIndexRoute: AdminAuthenticatedEventsIndexRoute,
+    AdminAuthenticatedFlowIndexRoute: AdminAuthenticatedFlowIndexRoute,
     AdminAuthenticatedSlip2goIndexRoute: AdminAuthenticatedSlip2goIndexRoute,
     AdminAuthenticatedEventsEventIdLayoutRoute:
       AdminAuthenticatedEventsEventIdLayoutRoute,
