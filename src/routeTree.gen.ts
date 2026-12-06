@@ -11,8 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as PayIndexRouteImport } from './routes/pay/index'
+import { Route as MapIndexRouteImport } from './routes/map/index'
 import { Route as BookIndexRouteImport } from './routes/book/index'
 import { Route as PayTokenRouteImport } from './routes/pay/$token'
+import { Route as MapSlugRouteImport } from './routes/map/$slug'
 import { Route as BookSlugRouteImport } from './routes/book/$slug'
 import { Route as AdminSignInRouteImport } from './routes/admin/sign-in'
 import { Route as errors503RouteImport } from './routes/(errors)/503'
@@ -50,6 +52,11 @@ const PayIndexRoute = PayIndexRouteImport.update({
   path: '/pay/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MapIndexRoute = MapIndexRouteImport.update({
+  id: '/map/',
+  path: '/map/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BookIndexRoute = BookIndexRouteImport.update({
   id: '/book/',
   path: '/book/',
@@ -58,6 +65,11 @@ const BookIndexRoute = BookIndexRouteImport.update({
 const PayTokenRoute = PayTokenRouteImport.update({
   id: '/pay/$token',
   path: '/pay/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MapSlugRoute = MapSlugRouteImport.update({
+  id: '/map/$slug',
+  path: '/map/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BookSlugRoute = BookSlugRouteImport.update({
@@ -218,8 +230,10 @@ export interface FileRoutesByFullPath {
   '/503': typeof errors503Route
   '/admin/sign-in': typeof AdminSignInRoute
   '/book/$slug': typeof BookSlugRoute
+  '/map/$slug': typeof MapSlugRoute
   '/pay/$token': typeof PayTokenRoute
   '/book/': typeof BookIndexRoute
+  '/map/': typeof MapIndexRoute
   '/pay/': typeof PayIndexRoute
   '/admin/settings': typeof AdminAuthenticatedSettingsRouteRouteWithChildren
   '/admin/': typeof AdminAuthenticatedIndexRoute
@@ -249,8 +263,10 @@ export interface FileRoutesByTo {
   '/503': typeof errors503Route
   '/admin/sign-in': typeof AdminSignInRoute
   '/book/$slug': typeof BookSlugRoute
+  '/map/$slug': typeof MapSlugRoute
   '/pay/$token': typeof PayTokenRoute
   '/book': typeof BookIndexRoute
+  '/map': typeof MapIndexRoute
   '/pay': typeof PayIndexRoute
   '/admin': typeof AdminAuthenticatedIndexRoute
   '/admin/book/$slug': typeof AdminAuthenticatedBookSlugRoute
@@ -281,8 +297,10 @@ export interface FileRoutesById {
   '/(errors)/503': typeof errors503Route
   '/admin/sign-in': typeof AdminSignInRoute
   '/book/$slug': typeof BookSlugRoute
+  '/map/$slug': typeof MapSlugRoute
   '/pay/$token': typeof PayTokenRoute
   '/book/': typeof BookIndexRoute
+  '/map/': typeof MapIndexRoute
   '/pay/': typeof PayIndexRoute
   '/admin/_authenticated/settings': typeof AdminAuthenticatedSettingsRouteRouteWithChildren
   '/admin/_authenticated/': typeof AdminAuthenticatedIndexRoute
@@ -315,8 +333,10 @@ export interface FileRouteTypes {
     | '/503'
     | '/admin/sign-in'
     | '/book/$slug'
+    | '/map/$slug'
     | '/pay/$token'
     | '/book/'
+    | '/map/'
     | '/pay/'
     | '/admin/settings'
     | '/admin/'
@@ -346,8 +366,10 @@ export interface FileRouteTypes {
     | '/503'
     | '/admin/sign-in'
     | '/book/$slug'
+    | '/map/$slug'
     | '/pay/$token'
     | '/book'
+    | '/map'
     | '/pay'
     | '/admin'
     | '/admin/book/$slug'
@@ -377,8 +399,10 @@ export interface FileRouteTypes {
     | '/(errors)/503'
     | '/admin/sign-in'
     | '/book/$slug'
+    | '/map/$slug'
     | '/pay/$token'
     | '/book/'
+    | '/map/'
     | '/pay/'
     | '/admin/_authenticated/settings'
     | '/admin/_authenticated/'
@@ -410,8 +434,10 @@ export interface RootRouteChildren {
   errors503Route: typeof errors503Route
   AdminSignInRoute: typeof AdminSignInRoute
   BookSlugRoute: typeof BookSlugRoute
+  MapSlugRoute: typeof MapSlugRoute
   PayTokenRoute: typeof PayTokenRoute
   BookIndexRoute: typeof BookIndexRoute
+  MapIndexRoute: typeof MapIndexRoute
   PayIndexRoute: typeof PayIndexRoute
 }
 
@@ -431,6 +457,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PayIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/map/': {
+      id: '/map/'
+      path: '/map'
+      fullPath: '/map/'
+      preLoaderRoute: typeof MapIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/book/': {
       id: '/book/'
       path: '/book'
@@ -443,6 +476,13 @@ declare module '@tanstack/react-router' {
       path: '/pay/$token'
       fullPath: '/pay/$token'
       preLoaderRoute: typeof PayTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/map/$slug': {
+      id: '/map/$slug'
+      path: '/map/$slug'
+      fullPath: '/map/$slug'
+      preLoaderRoute: typeof MapSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/book/$slug': {
@@ -707,8 +747,10 @@ const rootRouteChildren: RootRouteChildren = {
   errors503Route: errors503Route,
   AdminSignInRoute: AdminSignInRoute,
   BookSlugRoute: BookSlugRoute,
+  MapSlugRoute: MapSlugRoute,
   PayTokenRoute: PayTokenRoute,
   BookIndexRoute: BookIndexRoute,
+  MapIndexRoute: MapIndexRoute,
   PayIndexRoute: PayIndexRoute,
 }
 export const routeTree = rootRouteImport

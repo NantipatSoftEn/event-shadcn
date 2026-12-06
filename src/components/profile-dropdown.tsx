@@ -49,7 +49,7 @@ export function ProfileDropdown() {
               <Link to='/admin/settings'>ตั้งค่า</Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link to='/'>ดูหน้าลูกค้า</Link>
+              <Link to='/'>ดูหน้าจองของลูกค้า</Link>
             </DropdownMenuItem>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
