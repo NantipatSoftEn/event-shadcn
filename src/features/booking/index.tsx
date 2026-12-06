@@ -24,6 +24,7 @@ import { Cart } from './components/cart'
 import { CheckoutDialog } from './components/checkout-dialog'
 import { LastUpdated } from './components/last-updated'
 import { LiveCountdown } from './components/live-countdown'
+import { VenueGallery } from './components/venue-gallery'
 import { ZoneCards } from './components/zone-cards'
 
 const route = getRouteApi('/book/$slug')
@@ -122,31 +123,40 @@ function BookingView({
           className='pointer-events-none absolute inset-0 -z-10 size-full object-contain opacity-15 select-none dark:opacity-25'
         />
         <div className='flex flex-wrap items-end justify-between gap-4'>
-          <div>
-            <p className='text-sm font-medium tracking-widest text-muted-foreground uppercase'>
-              จองโต๊ะขายการ์ด
-            </p>
-            <h1 className='mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl'>
-              {event.name}
-            </h1>
-            <div className='mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground'>
-              {event.starts_at && (
-                <span className='flex items-center gap-1.5'>
-                  <CalendarDays className='size-4' />
-                  {format(
-                    new Date(event.starts_at),
-                    'EEEE d MMMM yyyy · HH:mm',
-                    {
-                      locale: th,
-                    }
-                  )}
-                </span>
-              )}
-              {event.venue && (
-                <span className='flex items-center gap-1.5'>
-                  <MapPin className='size-4' /> {event.venue}
-                </span>
-              )}
+          <div className='flex items-center gap-4'>
+            {event.logo_url && (
+              <img
+                src={event.logo_url}
+                alt={`โลโก้ ${event.name}`}
+                className='size-20 shrink-0 rounded-xl border bg-background object-contain p-1 shadow-sm sm:size-24'
+              />
+            )}
+            <div>
+              <p className='text-sm font-medium tracking-widest text-muted-foreground uppercase'>
+                จองโต๊ะขายการ์ด
+              </p>
+              <h1 className='mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl'>
+                {event.name}
+              </h1>
+              <div className='mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground'>
+                {event.starts_at && (
+                  <span className='flex items-center gap-1.5'>
+                    <CalendarDays className='size-4' />
+                    {format(
+                      new Date(event.starts_at),
+                      'EEEE d MMMM yyyy · HH:mm',
+                      {
+                        locale: th,
+                      }
+                    )}
+                  </span>
+                )}
+                {event.venue && (
+                  <span className='flex items-center gap-1.5'>
+                    <MapPin className='size-4' /> {event.venue}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
           <div className='flex flex-col items-start gap-3 sm:items-end'>
@@ -182,6 +192,8 @@ function BookingView({
           </p>
         )}
       </section>
+
+      <VenueGallery photos={event.venue_photos ?? []} venue={event.venue} />
 
       {/* zone filter */}
       <section className='grid gap-3'>

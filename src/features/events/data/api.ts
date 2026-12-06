@@ -105,6 +105,30 @@ export async function uploadFloorplan(eventId: string, file: File) {
   return supabase.storage.from('floorplans').getPublicUrl(path).data.publicUrl
 }
 
+/** Most venue photos an event can have (also checked in the database). */
+export const MAX_VENUE_PHOTOS = 5
+/** Largest image the back office accepts for the logo or a venue photo. */
+export const MAX_EVENT_IMAGE_MB = 5
+
+/** Upload the event logo or a venue photo to the public event-media bucket. */
+export async function uploadEventImage(
+  eventId: string | undefined,
+  kind: 'logo' | 'venue',
+  file: File
+) {
+  if (!file.type.startsWith('image/')) throw new Error('ไฟล์ต้องเป็นรูปภาพ')
+  if (file.size > MAX_EVENT_IMAGE_MB * 1024 * 1024)
+    throw new Error(`รูปต้องไม่เกิน ${MAX_EVENT_IMAGE_MB} MB`)
+  const ext = (file.name.split('.').pop() ?? 'png').toLowerCase()
+  const folder = eventId ?? 'new'
+  const path = `${folder}/${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+  const { error } = await supabase.storage
+    .from('event-media')
+    .upload(path, file, { contentType: file.type })
+  if (error) throw new Error(error.message)
+  return supabase.storage.from('event-media').getPublicUrl(path).data.publicUrl
+}
+
 // ------------------------------------------------------------------ zones
 
 export function useZones(eventId: string) {
