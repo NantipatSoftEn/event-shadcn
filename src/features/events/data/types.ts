@@ -26,6 +26,10 @@ export type McEvent = {
   installment_min_percent: number | null
   /** installments: pay the rest by this time */
   installment_due_at: string | null
+  /** live countdown on the booking page: counts down to this time; null = hidden */
+  countdown_at: string | null
+  /** text above the countdown, e.g. "ปิดรับจองใน"; null = default */
+  countdown_label: string | null
   note: string | null
   created_at: string
 }

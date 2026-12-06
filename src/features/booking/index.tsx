@@ -22,6 +22,7 @@ import { BookingHeader } from './components/booking-header'
 import { BookingPlan, PlanLegend } from './components/booking-plan'
 import { Cart } from './components/cart'
 import { CheckoutDialog } from './components/checkout-dialog'
+import { LiveCountdown } from './components/live-countdown'
 import { ZoneCards } from './components/zone-cards'
 
 const route = getRouteApi('/book/$slug')
@@ -140,9 +141,17 @@ function BookingView({
               )}
             </div>
           </div>
-          <Button variant='outline' onClick={() => setSlipOpen(true)}>
-            <Receipt /> ชำระเพิ่ม / ส่งสลิปการจองเดิม
-          </Button>
+          <div className='flex flex-col items-start gap-3 sm:items-end'>
+            {event.countdown_at && (
+              <LiveCountdown
+                at={event.countdown_at}
+                label={event.countdown_label}
+              />
+            )}
+            <Button variant='outline' onClick={() => setSlipOpen(true)}>
+              <Receipt /> ชำระเพิ่ม / ส่งสลิปการจองเดิม
+            </Button>
+          </div>
         </div>
         <div className='mt-6 flex flex-wrap gap-2'>
           <Pill

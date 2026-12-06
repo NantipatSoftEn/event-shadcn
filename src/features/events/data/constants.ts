@@ -88,3 +88,6 @@ export const ZONE_COLORS = [
   '#0f766e',
   '#475569',
 ]
+
+/** Text above the booking page countdown when the event has none of its own. */
+export const DEFAULT_COUNTDOWN_LABEL = 'ปิดรับจองใน'
