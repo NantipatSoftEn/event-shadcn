@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Eraser, Maximize, ZoomIn, ZoomOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import type { BoothLogo } from '@/features/booking/api'
 import type {
   BoothTable,
   LayoutShape,
@@ -20,7 +28,7 @@ type Props = {
   /** unpick every selected table */
   onClear?: () => void
   /** shop logos of confirmed bookings, by table id */
-  logos?: Map<string, string>
+  logos?: Map<string, BoothLogo>
 }
 
 const GOLD = '#f5b301'
@@ -43,6 +51,8 @@ export function BookingPlan({
   // null = follow the frame width; a number = the customer zoomed by hand
   const [zoom, setZoom] = useState<number | null>(null)
   const [fitZoom, setFitZoom] = useState(1)
+  // the booked table whose shop popup is open
+  const [shopOf, setShopOf] = useState<BoothTable | null>(null)
   const zoneById = new Map(zones.map((z) => [z.id, z]))
 
   // crop to what is actually drawn so the plan fills the frame
@@ -128,8 +138,16 @@ export function BookingPlan({
             )
             const price = t.price_override ?? zone?.price ?? 0
             const booked = t.status === 'booked'
-            const logo = booked ? logos?.get(t.id) : undefined
+            const shop = booked ? logos?.get(t.id) : undefined
+            const logo = shop?.url
             const r = Math.min(7, t.h / 5)
+            // booked tables with a logo open the shop popup instead
+            const tappable = free || !!logo
+            const activate = () => {
+              if (free) onToggle(t)
+              else if (logo) setShopOf(t)
+            }
+            const strip = Math.min(15, Math.max(11, t.h * 0.26))
             const label =
               t.status === 'booked'
                 ? 'จองแล้ว'
@@ -141,57 +159,73 @@ export function BookingPlan({
             return (
               <g
                 key={t.id}
-                role='checkbox'
-                aria-checked={mine}
-                aria-disabled={!free}
-                aria-label={`${t.code} ${label}`}
-                tabIndex={free && !dim ? 0 : -1}
-                onClick={() => free && onToggle(t)}
+                role={logo ? 'button' : 'checkbox'}
+                aria-checked={logo ? undefined : mine}
+                aria-disabled={!tappable}
+                aria-label={
+                  logo
+                    ? `${t.code} ${shop?.shopName ?? 'ร้านค้า'} ดูร้าน`
+                    : `${t.code} ${label}`
+                }
+                tabIndex={tappable && !dim ? 0 : -1}
+                onClick={activate}
                 onKeyDown={(e) => {
-                  if (free && (e.key === 'Enter' || e.key === ' ')) {
+                  if (tappable && (e.key === 'Enter' || e.key === ' ')) {
                     e.preventDefault()
-                    onToggle(t)
+                    activate()
                   }
                 }}
                 className='outline-none [&:focus-visible>rect]:stroke-foreground'
                 style={{
-                  cursor: free ? 'pointer' : 'not-allowed',
+                  cursor: tappable ? 'pointer' : 'not-allowed',
                   // a booked table with a logo stays readable: only its gray tile is faded
                   opacity: dim ? 0.18 : booked && !logo ? 0.45 : 1,
                   transition: 'opacity .2s',
                 }}
               >
-                <title>{`${t.code} · ${zone?.name ?? ''} · ${label}`}</title>
+                <title>
+                  {logo
+                    ? `${t.code} · ${shop?.shopName ?? 'ร้านค้า'} · แตะเพื่อดูร้าน`
+                    : `${t.code} · ${zone?.name ?? ''} · ${label}`}
+                </title>
                 <rect
                   x={t.x}
                   y={t.y}
                   width={t.w}
                   height={t.h}
                   rx={r}
-                  fill={fill ?? '#64748b'}
-                  opacity={logo ? 0.45 : 1}
-                  stroke={mine ? GOLD : 'transparent'}
-                  strokeWidth={mine ? 5 : 3}
+                  // a logo sits on a white tile so it reads at full size
+                  fill={logo ? '#fff' : (fill ?? '#64748b')}
+                  stroke={mine ? GOLD : logo ? '#a1a1aa' : 'transparent'}
+                  strokeWidth={mine ? 5 : logo ? 1.5 : 3}
                 />
                 {logo && (
-                  // whole logo on top, table code in a small strip under it
-                  <image
-                    href={logo}
-                    x={t.x + 4}
-                    y={t.y + 4}
-                    width={t.w - 8}
-                    height={t.h - 22}
-                    preserveAspectRatio='xMidYMid meet'
-                    opacity={0.6}
-                    pointerEvents='none'
-                  />
+                  <>
+                    {/* the logo fills the whole table */}
+                    <image
+                      href={logo}
+                      x={t.x + 2}
+                      y={t.y + 2}
+                      width={t.w - 4}
+                      height={t.h - 4}
+                      preserveAspectRatio='xMidYMid meet'
+                      pointerEvents='none'
+                    />
+                    {/* table code in a thin dark strip along the bottom */}
+                    <path
+                      d={`M${t.x} ${t.y + t.h - strip}h${t.w}v${strip - r}a${r} ${r} 0 0 1 -${r} ${r}h-${t.w - 2 * r}a${r} ${r} 0 0 1 -${r} -${r}z`}
+                      fill='#18181b'
+                      opacity={0.72}
+                      pointerEvents='none'
+                    />
+                  </>
                 )}
                 <text
                   x={t.x + t.w / 2}
-                  y={logo ? t.y + t.h - 9 : t.y + t.h / 2}
+                  y={logo ? t.y + t.h - strip / 2 : t.y + t.h / 2}
                   dominantBaseline='central'
                   textAnchor='middle'
-                  fontSize={logo ? Math.min(12, fs) : fs}
+                  fontSize={logo ? Math.min(strip - 3, fs) : fs}
                   fontWeight={700}
                   fill={
                     t.status === 'held' || t.status === 'blocked'
@@ -231,6 +265,15 @@ export function BookingPlan({
           เคลียร์ที่เลือก ({selected.size})
         </Button>
       )}
+      <ShopDialog
+        table={shopOf}
+        tables={tables}
+        logos={logos}
+        zoneName={
+          shopOf?.zone_id ? zoneById.get(shopOf.zone_id)?.name : undefined
+        }
+        onClose={() => setShopOf(null)}
+      />
       <div className='absolute end-3 top-3 flex flex-col gap-1.5'>
         <Button
           size='icon'
@@ -261,6 +304,63 @@ export function BookingPlan({
         </Button>
       </div>
     </div>
+  )
+}
+
+/** Popup with the shop's logo and name, opened by tapping one of its tables. */
+function ShopDialog({
+  table,
+  tables,
+  logos,
+  zoneName,
+  onClose,
+}: {
+  table: BoothTable | null
+  tables: BoothTable[]
+  logos?: Map<string, BoothLogo>
+  zoneName?: string
+  onClose: () => void
+}) {
+  // keep the last shop while the dialog animates closed
+  const [last, setLast] = useState<BoothTable | null>(table)
+  if (table && table !== last) setLast(table)
+  const t = table ?? last
+  const shop = t ? logos?.get(t.id) : undefined
+  // every table of the same booking, so the popup lists the shop's whole spot
+  const codes = t
+    ? tables
+        .filter((o) => {
+          const s = logos?.get(o.id)
+          return (
+            o.id === t.id || (!!s?.bookingId && s.bookingId === shop?.bookingId)
+          )
+        })
+        .map((o) => o.code)
+        .sort((a, b) => a.localeCompare(b, 'th', { numeric: true }))
+    : []
+  const name = shop?.shopName ?? 'ร้านค้า'
+  return (
+    <Dialog open={!!table} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className='sm:max-w-sm'>
+        <DialogHeader className='items-center text-center sm:text-center'>
+          <DialogTitle className='text-xl'>{name}</DialogTitle>
+          <DialogDescription>
+            {'โต๊ะ '}
+            {codes.join(', ')}
+            {zoneName ? ` · ${zoneName}` : ''}
+          </DialogDescription>
+        </DialogHeader>
+        {shop && (
+          <div className='mx-auto flex aspect-square w-full max-w-64 items-center justify-center overflow-hidden rounded-xl border bg-white p-3'>
+            <img
+              src={shop.url}
+              alt={`โลโก้ ${name}`}
+              className='max-h-full max-w-full object-contain'
+            />
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
   )
 }
 
