@@ -399,7 +399,8 @@ function SlipCard({
               approve.mutate(
                 { slipId: slip.id },
                 {
-                  onSuccess: () => toast.success('อนุมัติสลิปแล้ว นับยอดเรียบร้อย'),
+                  onSuccess: () =>
+                    toast.success('อนุมัติสลิปแล้ว นับยอดเรียบร้อย'),
                 }
               )
             }

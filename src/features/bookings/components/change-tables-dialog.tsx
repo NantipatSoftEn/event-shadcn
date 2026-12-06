@@ -154,10 +154,12 @@ function ChangeTablesBody({
   return (
     <>
       <DialogHeader className='border-b px-6 pt-6 pb-4 text-start'>
-        <DialogTitle>เปลี่ยนโต๊ะ · {b.shop_name || b.customer_name}</DialogTitle>
+        <DialogTitle>
+          เปลี่ยนโต๊ะ · {b.shop_name || b.customer_name}
+        </DialogTitle>
         <DialogDescription>
-          {b.booking_no} · แตะโต๊ะบนผังเพื่อเพิ่มหรือเอาออก โต๊ะเดิมของร้านนี้เลือกได้
-          โต๊ะที่ไม่ได้เลือกจะถูกปลดให้ว่าง
+          {b.booking_no} · แตะโต๊ะบนผังเพื่อเพิ่มหรือเอาออก
+          โต๊ะเดิมของร้านนี้เลือกได้ โต๊ะที่ไม่ได้เลือกจะถูกปลดให้ว่าง
         </DialogDescription>
       </DialogHeader>
 
@@ -193,7 +195,9 @@ function ChangeTablesBody({
               {chosen.length ? (
                 chosen.map(chip)
               ) : (
-                <span className='text-sm text-destructive'>ยังไม่ได้เลือกโต๊ะ</span>
+                <span className='text-sm text-destructive'>
+                  ยังไม่ได้เลือกโต๊ะ
+                </span>
               )}
             </div>
             <span className='text-sm tabular-nums'>
@@ -211,7 +215,9 @@ function ChangeTablesBody({
                     diff > 0 ? 'text-amber-600' : 'text-emerald-600'
                   )}
                 >
-                  {diff > 0 ? `เก็บเพิ่ม ${baht(diff)}` : `คืนเงิน ${baht(-diff)}`}
+                  {diff > 0
+                    ? `เก็บเพิ่ม ${baht(diff)}`
+                    : `คืนเงิน ${baht(-diff)}`}
                 </span>
               )}
             </span>

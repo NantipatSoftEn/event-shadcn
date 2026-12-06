@@ -15,7 +15,7 @@
     @apply overflow-x-hidden font-sans;
   }
   body {
-    @apply min-h-svh font-sans w-full bg-background text-foreground has-[div[data-variant='inset']]:bg-sidebar;
+    @apply min-h-svh w-full bg-background font-sans text-foreground has-[div[data-variant='inset']]:bg-sidebar;
   }
 
   /* Override Radix scroll locking for sticky headers */

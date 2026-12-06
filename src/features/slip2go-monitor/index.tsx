@@ -78,8 +78,8 @@ function MockBanner() {
       <AlertTitle>โหมดทดสอบเปิดอยู่: SLIP2GO_ALLOW_MOCK=true</AlertTitle>
       <AlertDescription>
         ปุ่ม DEV บนฟอร์มจองเลือกผลตรวจสลิปเองได้โดยไม่ส่งไป Slip2Go
-        ผลตรวจแบบนี้ขึ้นต้นด้วย [MOCK] ใครก็ขอผลปลอมได้ขณะที่เปิดอยู่
-        ลบ secret นี้ก่อนเปิดให้ลูกค้าจริงจอง
+        ผลตรวจแบบนี้ขึ้นต้นด้วย [MOCK] ใครก็ขอผลปลอมได้ขณะที่เปิดอยู่ ลบ secret
+        นี้ก่อนเปิดให้ลูกค้าจริงจอง
       </AlertDescription>
     </Alert>
   )
