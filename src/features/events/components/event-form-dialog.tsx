@@ -27,6 +27,7 @@ import {
   slugify,
 } from '../data/constants'
 import type { EventStatus, McEvent } from '../data/types'
+import { EventMediaFields } from './event-media-fields'
 
 type Props = {
   open: boolean
@@ -71,6 +72,7 @@ function EventForm({
   onDone: (ev: McEvent) => void
 }) {
   const save = useSaveEvent()
+  const [uploading, setUploading] = useState(false)
   const [f, setF] = useState({
     name: event?.name ?? '',
     slug: event?.slug ?? '',
@@ -91,6 +93,8 @@ function EventForm({
     installment_due_at: toLocal(event?.installment_due_at),
     countdown_at: toLocal(event?.countdown_at),
     countdown_label: event?.countdown_label ?? '',
+    logo_url: event?.logo_url ?? '',
+    venue_photos: event?.venue_photos ?? [],
     categories: (
       event?.product_categories ?? [
         'การ์ด / ของสะสม',
@@ -136,6 +140,8 @@ function EventForm({
           : null,
         countdown_at: fromLocal(f.countdown_at),
         countdown_label: f.countdown_label.trim() || null,
+        logo_url: f.logo_url || null,
+        venue_photos: f.venue_photos,
         product_categories: f.categories
           .split('\n')
           .map((c) => c.trim())
@@ -233,6 +239,14 @@ function EventForm({
           />
         </div>
       </div>
+      <EventMediaFields
+        eventId={event?.id}
+        logoUrl={f.logo_url}
+        venuePhotos={f.venue_photos}
+        onLogoChange={(v) => set('logo_url', v)}
+        onVenuePhotosChange={(v) => set('venue_photos', v)}
+        onBusyChange={setUploading}
+      />
       <div className='grid gap-3 rounded-lg border p-3'>
         <div>
           <p className='flex items-center gap-2 text-sm font-medium'>
@@ -410,8 +424,12 @@ function EventForm({
         </div>
       </div>
       <DialogFooter>
-        <Button type='submit' disabled={save.isPending}>
-          {save.isPending ? 'กำลังบันทึก…' : 'บันทึก'}
+        <Button type='submit' disabled={save.isPending || uploading}>
+          {save.isPending
+            ? 'กำลังบันทึก…'
+            : uploading
+              ? 'กำลังอัปโหลดรูป…'
+              : 'บันทึก'}
         </Button>
       </DialogFooter>
     </form>
