@@ -9,6 +9,7 @@ import {
   ScanLine,
   ShieldCheck,
   MailCheck,
+  Workflow,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -68,6 +69,11 @@ export const sidebarData: SidebarData = {
           title: 'ผู้ดูแลระบบ',
           url: '/admin/admins',
           icon: ShieldCheck,
+        },
+        {
+          title: 'คู่มือระบบ',
+          url: '/admin/flow',
+          icon: Workflow,
         },
         {
           title: 'ดูหน้าจอง',
