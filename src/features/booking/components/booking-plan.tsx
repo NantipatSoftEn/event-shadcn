@@ -66,7 +66,7 @@ export function BookingPlan({
   const pins = new Map(
     tables
       .filter((t) => t.status === 'booked' && logos?.has(t.id))
-      .map((t) => [t.id, pinOf(t, tables)])
+      .map((t) => [t.id, pinOf(t)])
   )
   const pinBoxes = [...pins.values()].map((p) => ({
     y: p.cy - p.rad,
@@ -267,10 +267,10 @@ export function BookingPlan({
             const pin = pins.get(t.id)
             if (!shop || !pin) return null
             const dim = activeZone !== null && t.zone_id !== activeZone
-            const { cx, cy, rad, tail, up } = pin
+            const { cx, cy, rad, tail } = pin
             // where the tail meets the circle, and its tip on the table edge
-            const base = up ? cy + rad - tail * 0.6 : cy - rad + tail * 0.6
-            const tip = up ? t.y + 1 : t.y + t.h - 1
+            const base = cy + rad - tail * 0.6
+            const tip = t.y + 1
             const img = rad * 1.64
             return (
               <g
@@ -375,34 +375,16 @@ export function BookingPlan({
 }
 
 /**
- * Where a shop's round logo pin goes: above its table, bigger than the table is tall.
- * When another table sits right above (tables placed back to back), the pin would hide it,
- * so it goes below the table instead.
+ * Where a shop's round logo pin goes: floating above its table, bigger than the table is tall.
+ * It is drawn over everything, so it may cover the table behind (Army's call).
  */
-function pinOf(t: BoothTable, tables: BoothTable[]) {
+function pinOf(t: BoothTable) {
   const rad = (Math.max(t.w, t.h) * 0.85) / 2
   const tail = Math.max(6, rad * 0.18)
-  const reach = 2 * rad + tail
-  const overlapsX = (o: BoothTable) => o.x < t.x + t.w && o.x + o.w > t.x
-  const blockedAbove = tables.some(
-    (o) =>
-      o.id !== t.id &&
-      overlapsX(o) &&
-      o.y + o.h <= t.y + 1 &&
-      t.y - (o.y + o.h) < reach
-  )
-  const blockedBelow = tables.some(
-    (o) =>
-      o.id !== t.id &&
-      overlapsX(o) &&
-      o.y >= t.y + t.h - 1 &&
-      o.y - (t.y + t.h) < reach
-  )
-  const up = !blockedAbove || blockedBelow
   const cx = t.x + t.w / 2
-  // the circle plus its little tail just touch the table edge
-  const cy = up ? t.y - tail - rad + 2 : t.y + t.h + tail + rad - 2
-  return { cx, cy, rad, tail, up }
+  // the circle plus its little tail just touch the top of the table
+  const cy = t.y - tail - rad + 2
+  return { cx, cy, rad, tail }
 }
 
 /** Popup with the shop's logo and name, opened by tapping one of its tables. */
