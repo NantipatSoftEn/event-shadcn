@@ -310,8 +310,16 @@ export function friendlyError(msg: string) {
 export const priceOf = (t: BoothTable, zones: Zone[]) =>
   t.price_override ?? zones.find((z) => z.id === t.zone_id)?.price ?? 0
 
+/** A confirmed shop shown on its tables in the public plan. */
+export type BoothLogo = {
+  url: string
+  shopName: string | null
+  /** groups the tables of one booking */
+  bookingId: string | null
+}
+
 /**
- * Logos of confirmed bookings, by table id, as short-lived signed URLs.
+ * Logos (and shop names) of confirmed bookings, by table id, as short-lived signed URLs.
  * `bookedKey` changes whenever a table turns booked, so the list refreshes with the plan.
  */
 export function useBookedLogos(eventId: string, bookedKey: string) {
@@ -321,13 +329,19 @@ export function useBookedLogos(eventId: string, bookedKey: string) {
     staleTime: 30 * 60 * 1000,
     retry: false,
     queryFn: async () => {
-      const logos = new Map<string, string>()
+      const logos = new Map<string, BoothLogo>()
       const { data, error } = await supabase.rpc('booked_logos', {
         p_event_id: eventId,
       })
       // logos are a nice extra: never break the plan over them
       if (error || !data?.length) return logos
-      const rows = data as { table_id: string; logo_path: string }[]
+      // shop_name and booking_id come from a newer migration: may be missing
+      const rows = data as {
+        table_id: string
+        logo_path: string
+        shop_name?: string | null
+        booking_id?: string | null
+      }[]
       const paths = [...new Set(rows.map((r) => r.logo_path))]
       const signed = await supabase.storage
         .from('logos')
@@ -339,7 +353,12 @@ export function useBookedLogos(eventId: string, bookedKey: string) {
       )
       for (const r of rows) {
         const url = urlOf.get(r.logo_path)
-        if (url) logos.set(r.table_id, url)
+        if (url)
+          logos.set(r.table_id, {
+            url,
+            shopName: r.shop_name?.trim() || null,
+            bookingId: r.booking_id ?? null,
+          })
       }
       return logos
     },
