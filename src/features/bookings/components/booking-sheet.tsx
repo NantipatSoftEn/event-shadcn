@@ -52,6 +52,7 @@ import type {
 import { canChangeTables } from '../can-change'
 import { parseEmailInput } from '../email'
 import { approvedBySlip2Go, SLIP2GO_LABEL } from '../slip2go'
+import { BookingJourney } from './booking-journey'
 import { DiscountBox } from './discount-box'
 import { PaymentLedger } from './payment-ledger'
 
@@ -104,6 +105,8 @@ export function BookingSheet({
               </SheetDescription>
             </SheetHeader>
             <div className='grid gap-5 px-4 pb-6'>
+              <BookingJourney booking={b} />
+
               <dl className='grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1.5 text-sm'>
                 {b.shop_name && (
                   <>
