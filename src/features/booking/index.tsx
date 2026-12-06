@@ -202,6 +202,7 @@ function BookingView({
             activeZone={activeZone}
             selected={selected}
             onToggle={toggle}
+            onClear={() => setPicked(new Set())}
             logos={logos}
           />
         </div>
