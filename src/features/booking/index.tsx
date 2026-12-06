@@ -113,7 +113,14 @@ function BookingView({
   return (
     <Shell>
       {/* hero */}
-      <section className='relative overflow-hidden rounded-2xl border bg-gradient-to-br from-primary/10 via-background to-background p-6 sm:p-8'>
+      <section className='relative isolate overflow-hidden rounded-2xl border bg-gradient-to-br from-primary/10 via-background to-background p-6 sm:p-8'>
+        {/* faded brand logo behind the hero */}
+        <img
+          src='/images/mayucard-logo-bg.webp'
+          alt=''
+          aria-hidden
+          className='pointer-events-none absolute inset-0 -z-10 size-full object-contain opacity-15 select-none dark:opacity-25'
+        />
         <div className='flex flex-wrap items-end justify-between gap-4'>
           <div>
             <p className='text-sm font-medium tracking-widest text-muted-foreground uppercase'>

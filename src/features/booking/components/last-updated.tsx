@@ -77,11 +77,11 @@ export function LastUpdated({
         อัปเดตล่าสุด{' '}
         <time
           dateTime={new Date(at).toISOString()}
-          className='font-medium text-foreground tabular-nums'
+          title={format(at, 'HH:mm:ss')}
+          className='font-medium text-foreground'
         >
-          {format(at, 'HH:mm:ss')}
-        </time>{' '}
-        <span className='hidden sm:inline'>({agoText(at, now)})</span>
+          {agoText(at, now)}
+        </time>
       </span>
     </div>
   )
