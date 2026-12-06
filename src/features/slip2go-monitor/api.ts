@@ -58,7 +58,11 @@ async function explain(error: Error & { context?: unknown }) {
   if (ctx instanceof Response) {
     const text = await ctx.text().catch(() => '')
     try {
-      const j = JSON.parse(text) as { error?: string; message?: string; msg?: string }
+      const j = JSON.parse(text) as {
+        error?: string
+        message?: string
+        msg?: string
+      }
       return `${j.error ?? j.message ?? j.msg ?? text} (HTTP ${ctx.status})`
     } catch {
       return `${text || error.message} (HTTP ${ctx.status})`

@@ -400,8 +400,8 @@ function BookingFormView({
           check={checkLogo}
         />
         <p className='-mt-2 text-xs text-muted-foreground'>
-          รองรับ JPG / PNG / WebP · ภาพสี่เหลี่ยมจัตุรัส แนะนำ 1000×1000 px (อย่างน้อย{' '}
-          {LOGO_MIN}×{LOGO_MIN} px) · โลโก้จะแสดงบนโต๊ะในผัง
+          รองรับ JPG / PNG / WebP · ภาพสี่เหลี่ยมจัตุรัส แนะนำ 1000×1000 px
+          (อย่างน้อย {LOGO_MIN}×{LOGO_MIN} px) · โลโก้จะแสดงบนโต๊ะในผัง
         </p>
       </div>
 

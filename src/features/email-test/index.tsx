@@ -98,8 +98,9 @@ function RedirectBanner() {
       <ShieldAlert />
       <AlertTitle>อีเมลทุกฉบับถูกส่งไปที่ {data.redirect_to}</AlertTitle>
       <AlertDescription>
-        EMAIL_REDIRECT_TO เปิดอยู่ ลูกค้าจะไม่ได้รับอีเมลจริง หัวเรื่องจะขึ้นต้นด้วย [ถึง:
-        อีเมลจริง] ลบ secret นี้ก่อนเปิดให้ลูกค้าจริงจอง
+        EMAIL_REDIRECT_TO เปิดอยู่ ลูกค้าจะไม่ได้รับอีเมลจริง
+        หัวเรื่องจะขึ้นต้นด้วย [ถึง: อีเมลจริง] ลบ secret
+        นี้ก่อนเปิดให้ลูกค้าจริงจอง
       </AlertDescription>
     </Alert>
   )
@@ -320,7 +321,8 @@ function TestSendCard({
       <CardHeader>
         <CardTitle>ส่งอีเมลทดสอบ</CardTitle>
         <CardDescription>
-          ใช้ข้อมูลการจองจริง หัวเรื่องขึ้นต้นด้วย [ทดสอบ] ไม่เปลี่ยนสถานะอีเมลของการจอง
+          ใช้ข้อมูลการจองจริง หัวเรื่องขึ้นต้นด้วย [ทดสอบ]
+          ไม่เปลี่ยนสถานะอีเมลของการจอง
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -469,8 +471,8 @@ function LogsCard() {
       <CardHeader>
         <CardTitle>ส่งล่าสุด 20 ฉบับ</CardTitle>
         <CardDescription>
-          วันนี้ส่งแล้ว {data?.today_sent ?? 0} / {data?.daily_limit ?? 100} ฉบับ
-          (โควตาฟรีของ Resend ต่อวัน)
+          วันนี้ส่งแล้ว {data?.today_sent ?? 0} / {data?.daily_limit ?? 100}{' '}
+          ฉบับ (โควตาฟรีของ Resend ต่อวัน)
         </CardDescription>
       </CardHeader>
       <CardContent>
