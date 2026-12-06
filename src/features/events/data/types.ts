@@ -161,6 +161,8 @@ export type Booking = {
   confirmation_email_error: string | null
   confirmation_email_sent_at: string | null
   confirmation_email_id: string | null
+  /** "booking received, waiting for payment" email */
+  received_email_sent_at: string | null
   /** money counted so far (ledger total) */
   paid_amount: number
   /** first reached partially_paid or confirmed */
@@ -170,6 +172,8 @@ export type Booking = {
   /** secret for the customer's pay page /pay/<token> */
   pay_token: string
   created_at: string
+  /** last change to the row (any column) */
+  updated_at: string
 }
 
 export type BookingWithDetails = Booking & {
