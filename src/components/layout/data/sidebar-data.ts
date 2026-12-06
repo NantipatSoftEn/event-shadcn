@@ -11,7 +11,6 @@ import {
   MailCheck,
   Workflow,
   Ticket,
-  Map as MapIcon,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -86,11 +85,6 @@ export const sidebarData: SidebarData = {
           title: 'หน้าจองของลูกค้า',
           url: '/',
           icon: Store,
-        },
-        {
-          title: 'ผังร้านค้า (ดูอย่างเดียว)',
-          url: '/map',
-          icon: MapIcon,
         },
       ],
     },
