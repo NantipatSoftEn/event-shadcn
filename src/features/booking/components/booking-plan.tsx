@@ -62,7 +62,7 @@ export function BookingPlan({
   const items = [...tables, ...shapes]
   const pad = 30
   const minX = items.length ? Math.min(...items.map((i) => i.x)) - pad : 0
-  // logo pins float outside their tables: leave room for them
+  // round logos are bigger than their tables: leave room for them
   const pins = new Map(
     tables
       .filter((t) => t.status === 'booked' && logos?.has(t.id))
@@ -261,16 +261,13 @@ export function BookingPlan({
               </g>
             )
           })}
-          {/* shop logos: a round badge bigger than the table, floating above it, drawn over everything */}
+          {/* shop logos: a round badge bigger than the table, centered on it over the code, drawn over everything */}
           {tables.map((t) => {
             const shop = t.status === 'booked' ? logos?.get(t.id) : undefined
             const pin = pins.get(t.id)
             if (!shop || !pin) return null
             const dim = activeZone !== null && t.zone_id !== activeZone
-            const { cx, cy, rad, tail } = pin
-            // where the tail meets the circle, and its tip on the table edge
-            const base = cy + rad - tail * 0.6
-            const tip = t.y + 1
+            const { cx, cy, rad } = pin
             const img = rad * 1.64
             return (
               <g
@@ -287,26 +284,15 @@ export function BookingPlan({
                 <clipPath id={`bk-logo-${t.id}`}>
                   <circle cx={cx} cy={cy} r={rad - 2.5} />
                 </clipPath>
-                <g filter='url(#bk-shadow)'>
-                  {/* tail pointing at the table */}
-                  <path
-                    d={`M${cx - tail} ${base}L${cx} ${tip}L${cx + tail} ${base}Z`}
-                    fill='#fff'
-                    stroke='#a1a1aa'
-                    strokeWidth={2}
-                    strokeLinejoin='round'
-                  />
-                  <circle
-                    cx={cx}
-                    cy={cy}
-                    r={rad}
-                    fill='#fff'
-                    stroke='#a1a1aa'
-                    strokeWidth={2}
-                  />
-                </g>
-                {/* cover the tail's top edge so circle and tail read as one pin */}
-                <circle cx={cx} cy={cy} r={rad - 1} fill='#fff' />
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={rad}
+                  fill='#fff'
+                  stroke='#a1a1aa'
+                  strokeWidth={2}
+                  filter='url(#bk-shadow)'
+                />
                 <image
                   href={shop.url}
                   x={cx - img / 2}
@@ -375,16 +361,12 @@ export function BookingPlan({
 }
 
 /**
- * Where a shop's round logo pin goes: floating above its table, bigger than the table is tall.
- * It is drawn over everything, so it may cover the table behind (Army's call).
+ * A shop's round logo: centered on its table, bigger than the table, covering the table code.
+ * Drawn over everything, so it may also cover a bit of the tables around it.
  */
 function pinOf(t: BoothTable) {
   const rad = (Math.max(t.w, t.h) * 0.85) / 2
-  const tail = Math.max(6, rad * 0.18)
-  const cx = t.x + t.w / 2
-  // the circle plus its little tail just touch the top of the table
-  const cy = t.y - tail - rad + 2
-  return { cx, cy, rad, tail }
+  return { cx: t.x + t.w / 2, cy: t.y + t.h / 2, rad }
 }
 
 /** Popup with the shop's logo and name, opened by tapping one of its tables. */
