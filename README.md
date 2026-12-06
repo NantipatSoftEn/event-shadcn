@@ -1,119 +1,203 @@
-# Shadcn Admin Dashboard
+# MAYUCARD ระบบจองโต๊ะงานอีเวนต์
 
-Admin Dashboard UI crafted with Shadcn and Vite. Built with responsiveness and accessibility in mind.
+ระบบจองโต๊ะ/บูธขายของสำหรับงาน MAYUCARD ลูกค้าเลือกโต๊ะบนผังและจองได้ทันทีโดยไม่ต้องล็อกอินหรือแนบสลิป โต๊ะถูกล็อกไว้จนกว่าจะจ่ายครบหรือแอดมินยกเลิก สลิปทุกใบถูกตรวจอัตโนมัติด้วย Slip2Go แล้วสถานะการจองเดินตามยอดเงินที่ได้รับจริง (รองรับการทยอยโอน) อีเมลแจ้งลูกค้าส่งผ่าน Resend ส่วนหลังบ้านใช้จัดการงาน ผังโต๊ะ การจอง และการเงิน
 
-![alt text](public/images/shadcn-admin.png)
+- หน้าจอง: `https://event.impiko.com`
+- หลังบ้าน: `/admin` (ล็อกอิน Google เฉพาะอีเมลที่อยู่ในรายชื่อแอดมิน)
 
-[![Sponsored by Clerk](https://img.shields.io/badge/Sponsored%20by-Clerk-5b6ee1?logo=clerk)](https://go.clerk.com/GttUAaK)
+## สารบัญ
 
-I've been creating dashboard UIs at work and for my personal projects. I always wanted to make a reusable collection of dashboard UI for future projects; and here it is now. While I've created a few custom components, some of the code is directly adapted from ShadcnUI examples.
+- [ภาพรวมระบบ](#ภาพรวมระบบ)
+- [เส้นทางลูกค้า](#เส้นทางลูกค้า)
+- [สถานะการจอง](#สถานะการจอง)
+- [การตรวจสลิปด้วย Slip2Go](#การตรวจสลิปด้วย-slip2go)
+- [สถานะโต๊ะบนผัง](#สถานะโต๊ะบนผัง)
+- [อีเมลที่ระบบส่ง](#อีเมลที่ระบบส่ง)
+- [หลังบ้าน](#หลังบ้าน)
+- [โครงสร้างโค้ด](#โครงสร้างโค้ด)
+- [รันบนเครื่อง](#รันบนเครื่อง)
+- [ข้อควรรู้ก่อนเปิดใช้จริง](#ข้อควรรู้ก่อนเปิดใช้จริง)
 
-> This is not a starter project (template) though. I'll probably make one in the future.
+## ภาพรวมระบบ
 
-## Features
+หน้าเว็บ (React + Vite) คุยกับ Supabase โดยตรงผ่านฟังก์ชันในฐานข้อมูล (RPC) งานที่ต้องใช้รหัสลับ เช่น เรียก Slip2Go หรือ Resend อยู่ใน Edge Function ฝั่งเซิร์ฟเวอร์ ไม่มีคีย์ลับอยู่ในเบราว์เซอร์
 
-- Light/dark mode
-- Responsive
-- Accessible
-- With built-in Sidebar component
-- Global search command
-- 10+ pages
-- Extra custom components
-- RTL support
+```mermaid
+flowchart LR
+  C["ลูกค้า<br/>/ หน้าจอง + ผังโต๊ะ<br/>/pay ชำระเพิ่ม"]
+  A["แอดมิน<br/>/admin (Google)"]
 
-<details>
-<summary>Customized Components (click to expand)</summary>
+  subgraph SB[Supabase]
+    DB[("ฐานข้อมูล + RPC<br/>create_booking<br/>submit_payment_slip<br/>admin_* / set_booking_discount")]
+    ST[("Storage<br/>สลิป · โลโก้ร้าน")]
+    TR["Trigger + pg_net<br/>สถานะเปลี่ยน → สั่งส่งอีเมล"]
+  end
 
-This project uses Shadcn UI components, but some have been slightly modified for better RTL (Right-to-Left) support and other improvements. These customized components differ from the original Shadcn UI versions.
+  subgraph EF[Edge Functions]
+    VS[verify-slip]
+    BL[booking-lookup]
+    SA[slip2go-admin]
+    SE[send-booking-email]
+  end
 
-If you want to update components using the Shadcn CLI (e.g., `npx shadcn@latest add <component>`), it's generally safe for non-customized components. For the listed customized ones, you may need to manually merge changes to preserve the project's modifications and avoid overwriting RTL support or other updates.
+  S2G[(Slip2Go)]
+  RS[(Resend)]
 
-> If you don't require RTL support, you can safely update the 'RTL Updated Components' via the Shadcn CLI, as these changes are primarily for RTL compatibility. The 'Modified Components' may have other customizations to consider.
-
-### Modified Components
-
-- scroll-area
-- sonner
-- separator
-
-### RTL Updated Components
-
-- alert-dialog
-- calendar
-- command
-- dialog
-- dropdown-menu
-- select
-- table
-- sheet
-- sidebar
-- switch
-
-**Notes:**
-
-- **Modified Components**: These have general updates, potentially including RTL adjustments.
-- **RTL Updated Components**: These have specific changes for RTL language support (e.g., layout, positioning).
-- For implementation details, check the source files in `src/components/ui/`.
-- All other Shadcn UI components in the project are standard and can be safely updated via the CLI.
-
-</details>
-
-## Tech Stack
-
-**UI:** [ShadcnUI](https://ui.shadcn.com) (TailwindCSS + RadixUI)
-
-**Build Tool:** [Vite](https://vitejs.dev/)
-
-**Routing:** [TanStack Router](https://tanstack.com/router/latest)
-
-**Type Checking:** [TypeScript](https://www.typescriptlang.org/)
-
-**Linting/Formatting:** [ESLint](https://eslint.org/) & [Prettier](https://prettier.io/)
-
-**Icons:** [Lucide Icons](https://lucide.dev/icons/), [Tabler Icons](https://tabler.io/icons) (Brand icons only)
-
-**Auth (partial):** [Clerk](https://go.clerk.com/GttUAaK)
-
-## Run Locally
-
-Clone the project
-
-```bash
-  git clone https://github.com/satnaing/shadcn-admin.git
+  C -- จอง --> DB
+  C -- อัปสลิป --> ST
+  C -- ขอให้ตรวจสลิป --> VS
+  C -- ค้นด้วยเลขจอง+เบอร์ --> BL
+  A -- จัดการ --> DB
+  A -- ดูโควตา/ทดสอบ --> SA
+  VS <-- อ่าน QR --> S2G
+  VS -- บันทึกผล --> DB
+  BL -- pay_lookup --> DB
+  SA --> S2G
+  DB --> TR -- เรียก --> SE -- ส่งอีเมล --> RS
 ```
 
-Go to the project directory
+## เส้นทางลูกค้า
 
-```bash
-  cd shadcn-admin
+```mermaid
+flowchart LR
+  E[เลือกงาน] --> M[เลือกโต๊ะบนผัง] --> F["กรอกข้อมูลร้าน<br/>ชื่อ เบอร์ อีเมล หมวดสินค้า โลโก้ ไฟ"]
+  F --> Q{แนบสลิปเลยไหม}
+  Q -- แนบ --> R[รอตรวจสลิป]
+  Q -- ไม่แนบ --> P["รอชำระ<br/>+ อีเมล 'ได้รับการจองแล้ว'"]
+  R --> D["หน้าจองสำเร็จ<br/>เลขจอง + ลิงก์ 'ชำระเพิ่ม'"]
+  P --> D
+  D --> PAY["/pay/&lt;ลิงก์ลับ&gt; หรือ /pay<br/>ค้นด้วยเลขจอง + เบอร์"]
+  PAY -- ส่งสลิปงวดถัดไป --> PAY
+  PAY -- ครบยอด --> OK([อีเมลยืนยันการจอง])
 ```
 
-Install dependencies
+ถ้ามีงานเปิดอยู่งานเดียว หน้าแรกจะเปิดงานนั้นให้อัตโนมัติ (`/book/<slug>` ใช้ได้เหมือนเดิม)
 
-```bash
-  pnpm install
+**ราคาที่ลูกค้าต้องจ่าย**
+
+```
+ราคาโต๊ะรวม (ราคาโซน หรือราคาเฉพาะโต๊ะ) + ค่าไฟ 1 ครั้งต่อร้าน − ส่วนลดที่แอดมินให้
 ```
 
-Start the server
+ค่าไฟคิดต่อร้าน ไม่ใช่ต่อโต๊ะ (การจองเก่าก่อน 5 ธ.ค. 2026 ยังเป็นแบบต่อโต๊ะ) ถ้างานตั้งขั้นต่ำการทยอยโอนไว้ เช่น 50% ลูกค้าจะเห็นยอดขั้นต่ำตอนแนบสลิป
 
-```bash
-  pnpm run dev
+## สถานะการจอง
+
+ทุกครั้งที่มีเงินเข้า (สลิปผ่าน, แอดมินบันทึกเงินสด, คืนเงิน, ให้ส่วนลด) ระบบรวมยอดจากสมุดเงิน `booking_payments` แล้วตัดสินสถานะใหม่ (`payment_next_status`) ไม่มีการหมดเวลาอัตโนมัติ การจองที่ยังไม่จ่ายจะถือโต๊ะไว้จนแอดมินยกเลิกเอง
+
+```mermaid
+stateDiagram-v2
+  [*] --> pending_payment: จองโดยไม่แนบสลิป
+  [*] --> awaiting_review: จองพร้อมสลิป
+  pending_payment --> awaiting_review: ส่งสลิป
+  awaiting_review --> pending_payment: สลิปไม่ผ่าน
+  awaiting_review --> partially_paid: ผ่าน ≥ ขั้นต่ำ
+  awaiting_review --> confirmed: ผ่าน ครบยอด
+  partially_paid --> awaiting_review: ส่งงวดถัดไป
+  partially_paid --> confirmed: ครบยอด
+  confirmed --> partially_paid: ย้ายโต๊ะแพงขึ้น
+  pending_payment --> confirmed: แอดมินให้ฟรี/ส่วนลดจนยอดเป็น 0 หรือบันทึกเงินสดครบ
+  awaiting_review --> cancelled: สลิปไม่ผ่านครั้งที่ 3 (ยังไม่มีเงิน)
+  pending_payment --> cancelled: แอดมินยกเลิก
+  partially_paid --> cancelled: แอดมินยกเลิก
 ```
 
-## Sponsoring this project ❤️
+| สถานะ                        | ความหมาย                                              |
+| ---------------------------- | ----------------------------------------------------- |
+| `pending_payment` รอชำระ     | จองแล้ว ยังไม่มีเงินถึงขั้นต่ำ                        |
+| `awaiting_review` รอตรวจสลิป | มีสลิปรอผลตรวจ หรือรอแอดมินตัดสิน                     |
+| `partially_paid` จ่ายบางส่วน | จ่ายถึงขั้นต่ำแล้ว ยังไม่ครบ (ไม่ตกกลับต่ำกว่านี้อีก) |
+| `confirmed` ยืนยันแล้ว       | จ่ายครบ หรือยอดค้างเป็น 0                             |
+| `cancelled` ยกเลิก           | คืนโต๊ะแล้ว                                           |
+| `expired`                    | มีเฉพาะการจองเก่าก่อนเลิกใช้ตัวจับเวลา                |
 
-If you find this project helpful or use this in your own work, consider [sponsoring me](https://github.com/sponsors/satnaing) to support development and maintenance. You can [buy me a coffee](https://buymeacoffee.com/satnaing) as well. Don’t worry, every penny helps. Thank you! 🙏
+กรณีพิเศษ: โอนเกินยอดจะเข้ารอตรวจให้แอดมินดู, ย้ายโต๊ะแล้วยอดลดลงจะขึ้นธง "จ่ายเกิน ต้องคืน X บาท", การจองฟรีที่ย้ายโต๊ะยังเป็น 0 บาท
 
-For questions or sponsorship inquiries, feel free to reach out at [satnaingdev@gmail.com](mailto:satnaingdev@gmail.com).
+## การตรวจสลิปด้วย Slip2Go
 
-### Current Sponsor
+```mermaid
+flowchart LR
+  IN["สลิปเข้า<br/>จากลูกค้า หรือแอดมินอัปให้"] --> VS[verify-slip] --> S2G["Slip2Go<br/>อ่าน QR ยืนยันของจริง"]
+  S2G --> CK{"ระบบเราตรวจต่อ<br/>ยอดเงิน · บัญชีผู้รับ<br/>เวลาโอน · สลิปซ้ำ"}
+  CK -- ผ่าน --> OK["ลงสมุดเงินทันที<br/>คำนวณสถานะใหม่"]
+  CK -- ไม่ผ่านชัดเจน --> NG["ลูกค้า: ปฏิเสธ ส่งใหม่ได้<br/>แอดมินอัป: เตือนสีแดง ให้แอดมินเลือก"]
+  CK -- ไม่ชัด / API ล่ม --> AD["รอแอดมินตัดสิน<br/>ปุ่ม 'ตรวจอีกครั้ง'"]
+```
 
-- [Clerk](https://go.clerk.com/GttUAaK) - authentication and user management for the modern web
+- งานที่ไม่เปิดทยอยโอน: ยอดในสลิปต้องตรงกับยอดค้างพอดี
+- งานที่เปิดทยอยโอน: สลิปจริงทุกใบนับตามยอดที่ Slip2Go อ่านได้ แล้วสถานะเดินตามยอดสะสม
+- สลิปของลูกค้าที่ไม่ผ่านส่งใหม่ได้ไม่จำกัดเวลา แต่ถ้ายังไม่มีเงินเข้าเลยและไม่ผ่านครบ 3 ครั้ง การจองจะถูกยกเลิกและคืนโต๊ะ
+- สลิปที่แอดมินอัปเองไม่ถูกปฏิเสธอัตโนมัติ
 
-## Author
+## สถานะโต๊ะบนผัง
 
-Crafted with 🤍 by [@satnaing](https://github.com/satnaing)
+```mermaid
+stateDiagram-v2
+  direction LR
+  available --> held: มีคนจอง
+  held --> booked: การจองยืนยัน
+  held --> available: ยกเลิก / ย้ายโต๊ะ
+  booked --> available: ยกเลิก / ย้ายโต๊ะ
+```
 
-## License
+โต๊ะถูกถือไว้ตลอดตั้งแต่จองจนยืนยัน ไม่มีเวลาหมดอายุ
 
-Licensed under the [MIT License](https://choosealicense.com/licenses/mit/)
+## อีเมลที่ระบบส่ง
+
+ภาษาไทยทั้งหมด ส่งจาก `MAYUCARD <booking@event.impiko.com>` ผ่าน Resend บันทึกผลส่ง/ล้มเหลวไว้ในการจองแต่ละรายการ ไม่ส่งซ้ำอัตโนมัติ
+
+| อีเมล                       | ส่งเมื่อ                  | มีอะไรในอีเมล                                                      |
+| --------------------------- | ------------------------- | ------------------------------------------------------------------ |
+| ได้รับการจองแล้ว รอชำระเงิน | จองโดยไม่แนบสลิป          | เลขจอง ยอดที่ต้องจ่าย ลิงก์ชำระเพิ่ม                               |
+| ได้รับชำระบางส่วน           | มีเงินนับเข้าแต่ยังไม่ครบ | ยอดที่ได้รับ ยอดคงเหลือ กำหนดจ่ายครบ ลิงก์ชำระเพิ่ม                |
+| ยืนยันการจอง                | สถานะเป็น `confirmed`     | เลขจอง งาน วันที่ สถานที่ โต๊ะ โซน ราคา ค่าไฟ ยอดรวม ช่องทางติดต่อ |
+| ส่งอีกครั้ง / ทดสอบ         | แอดมินกดเองในหลังบ้าน     | ทดสอบจะมี [ทดสอบ] และไม่บันทึกว่าส่งแล้ว                           |
+
+## หลังบ้าน
+
+| หน้า              | ใช้ทำอะไร                                                                                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/admin/events`   | สร้างงาน วาดผังโต๊ะและโซน ตั้งราคา ค่าไฟต่อร้าน บัญชีรับเงิน % ขั้นต่ำทยอยโอน วันกำหนดจ่ายครบ reply-to และ Line OA                                                  |
+| `/admin/bookings` | ดูการจอง กรอง "ยังไม่ชำระ" ป้าย "ค้าง X วัน"/"เกินกำหนด" อนุมัติ/ปฏิเสธสลิป อัปสลิปแทนลูกค้า บันทึกเงินสด/คืนเงิน ให้ส่วนลดหรือฟรี ย้ายโต๊ะ ยกเลิก ส่งอีเมลอีกครั้ง |
+| `/admin/slip2go`  | ดูโควตา Slip2Go (เตือนเมื่อต่ำกว่า 50) ทดสอบตรวจสลิปโดยไม่บันทึก ดูผลตรวจล่าสุด                                                                                     |
+| `/admin/email`    | สถานะโดเมนใน Resend พรีวิวอีเมล ส่งทดสอบ ดู 20 ฉบับล่าสุด                                                                                                           |
+| `/admin/admins`   | เพิ่ม/ลบอีเมลแอดมิน ทุกคนสิทธิ์เท่ากัน ลบตัวเองหรือแอดมินคนสุดท้ายไม่ได้                                                                                            |
+
+รายการในสมุดเงินลบไม่ได้ ถ้าบันทึกผิดให้ยกเลิกรายการ ระบบจะเพิ่มรายการกลับรายการแทน และเก็บว่าใครทำเมื่อไร
+
+## โครงสร้างโค้ด
+
+| ที่อยู่                                                | เนื้อหา                                                                                |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `src/features/booking`                                 | หน้าจองของลูกค้า ผังโต๊ะ ฟอร์มจอง แนบสลิป                                              |
+| `src/features/pay`                                     | หน้า "ชำระเพิ่ม" (`/pay/<token>`) และค้นการจอง (`/pay`)                                |
+| `src/features/bookings`                                | หลังบ้าน: การจอง สลิป สมุดเงิน ส่วนลด อีเมล                                            |
+| `src/features/events`                                  | หลังบ้าน: งาน โซน ผังโต๊ะ                                                              |
+| `src/features/slip2go-monitor`, `email-test`, `admins` | หน้า Slip2Go, ทดสอบอีเมล, จัดการแอดมิน                                                 |
+| `supabase/migrations`                                  | ตาราง RPC และ trigger ทั้งหมด                                                          |
+| `supabase/functions`                                   | Edge Functions: `verify-slip`, `send-booking-email`, `booking-lookup`, `slip2go-admin` |
+
+Tech stack: React, Vite, TypeScript, TanStack Router, ShadcnUI (Tailwind + Radix), Supabase (Postgres, Storage, Auth, Edge Functions), Slip2Go, Resend
+
+## รันบนเครื่อง
+
+```bash
+pnpm install
+pnpm run dev
+```
+
+ตัวแปรฝั่งหน้าเว็บอยู่ใน `.env` (เฉพาะค่าที่เปิดเผยได้ เช่น URL และ publishable key ของ Supabase) ส่วนคีย์ Slip2Go และ Resend ตั้งใน Secrets ของ Edge Function เท่านั้น ห้ามใส่เป็นตัวแปร `VITE_`
+
+ตรวจโค้ด: `pnpm run lint`, `pnpm run build`, `pnpm test`
+
+Edge Functions ต้อง deploy แบบ `--no-verify-jwt` เพราะลูกค้าไม่ได้ล็อกอิน
+
+## ข้อควรรู้ก่อนเปิดใช้จริง
+
+- ลบ Secrets สำหรับทดสอบออก: `SLIP2GO_ALLOW_MOCK` (ให้ข้ามการตรวจสลิปได้) และ `EMAIL_REDIRECT_TO` (ส่งอีเมลทุกฉบับไปที่อยู่ทดสอบ)
+- ตั้ง `PUBLIC_SITE_URL` ให้ตรงกับ `https://event.impiko.com` เพื่อให้ลิงก์ "ชำระเพิ่ม" ในอีเมลถูกต้อง
+- ไม่มีตัวจับเวลาถือโต๊ะ แอดมินต้องคอยยกเลิกการจองที่ค้างจ่ายเอง
+
+## ที่มาและลิขสิทธิ์
+
+หน้าตาหลังบ้านต่อยอดจาก [shadcn-admin](https://github.com/satnaing/shadcn-admin) โดย [@satnaing](https://github.com/satnaing) ภายใต้ [MIT License](LICENSE)

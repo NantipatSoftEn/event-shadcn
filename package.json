@@ -1,5 +1,6 @@
 {
-  "name": "shadcn-admin",
+  "name": "mayucard",
+  "description": "ระบบจองโต๊ะ/บูธขายของงานอีเวนต์ MAYUCARD เลือกโต๊ะบนผัง จองและชำระเงินออนไลน์",
   "private": false,
   "version": "2.2.1",
   "type": "module",
