@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Maximize, ZoomIn, ZoomOut } from 'lucide-react'
+import { Eraser, Maximize, ZoomIn, ZoomOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type {
   BoothTable,
@@ -17,6 +17,8 @@ type Props = {
   activeZone: string | null
   selected: Set<string>
   onToggle: (t: BoothTable) => void
+  /** unpick every selected table */
+  onClear?: () => void
   /** shop logos of confirmed bookings, by table id */
   logos?: Map<string, string>
 }
@@ -32,6 +34,7 @@ export function BookingPlan({
   activeZone,
   selected,
   onToggle,
+  onClear,
   logos,
 }: Props) {
   const W = event.canvas_width
@@ -217,6 +220,17 @@ export function BookingPlan({
           })}
         </svg>
       </div>
+      {onClear && selected.size > 0 && (
+        <Button
+          size='sm'
+          variant='secondary'
+          className='absolute start-3 top-3 h-9 shadow'
+          onClick={onClear}
+        >
+          <Eraser />
+          เคลียร์ที่เลือก ({selected.size})
+        </Button>
+      )}
       <div className='absolute end-3 top-3 flex flex-col gap-1.5'>
         <Button
           size='icon'
