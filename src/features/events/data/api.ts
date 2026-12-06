@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import {
   useMutation,
   useQuery,
@@ -234,10 +234,15 @@ function invalidateLayout(qc: QueryClient, eventId: string) {
   qc.invalidateQueries({ queryKey: qk.event(eventId) })
 }
 
-/** Keep the table statuses of an event live while a page is open. */
+/**
+ * Keep the table statuses of an event live while a page is open.
+ * Returns whether the live channel is connected right now.
+ */
 export function useTablesRealtime(eventId: string) {
   const qc = useQueryClient()
+  const [connected, setConnected] = useState(false)
   useEffect(() => {
+    let joined = false
     const ch = supabase
       .channel(`tables-${eventId}`)
       .on(
@@ -250,11 +255,19 @@ export function useTablesRealtime(eventId: string) {
         },
         () => qc.invalidateQueries({ queryKey: qk.tables(eventId) })
       )
-      .subscribe()
+      .subscribe((status) => {
+        const ok = status === 'SUBSCRIBED'
+        setConnected(ok)
+        // catch up on anything missed while the channel was down
+        if (ok && joined) qc.invalidateQueries({ queryKey: qk.tables(eventId) })
+        if (ok) joined = true
+      })
     return () => {
+      setConnected(false)
       supabase.removeChannel(ch)
     }
   }, [eventId, qc])
+  return { connected }
 }
 
 // ------------------------------------------------------------------ bookings

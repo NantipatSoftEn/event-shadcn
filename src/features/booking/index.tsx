@@ -22,6 +22,7 @@ import { BookingHeader } from './components/booking-header'
 import { BookingPlan, PlanLegend } from './components/booking-plan'
 import { Cart } from './components/cart'
 import { CheckoutDialog } from './components/checkout-dialog'
+import { LastUpdated } from './components/last-updated'
 import { LiveCountdown } from './components/live-countdown'
 import { ZoneCards } from './components/zone-cards'
 
@@ -56,8 +57,8 @@ function BookingView({
   zones,
   shapes,
 }: NonNullable<ReturnType<typeof usePublicEvent>['data']>) {
-  const { data: tables = [] } = useTables(event.id)
-  useTablesRealtime(event.id)
+  const { data: tables = [], dataUpdatedAt } = useTables(event.id)
+  const { connected } = useTablesRealtime(event.id)
   const bookedKey = tables
     .filter((t) => t.status === 'booked')
     .map((t) => t.id)
@@ -200,7 +201,10 @@ function BookingView({
       <section className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]'>
         <div className='flex min-w-0 flex-col gap-3'>
           <div className='flex flex-wrap items-center justify-between gap-2'>
-            <h2 className='text-lg font-semibold'>ผังโต๊ะ</h2>
+            <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+              <h2 className='text-lg font-semibold'>ผังโต๊ะ</h2>
+              <LastUpdated at={dataUpdatedAt} connected={connected} />
+            </div>
             <PlanLegend />
           </div>
           <BookingPlan
