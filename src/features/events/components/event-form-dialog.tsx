@@ -21,7 +21,11 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { useSaveEvent } from '../data/api'
-import { eventStatusLabel, slugify } from '../data/constants'
+import {
+  DEFAULT_COUNTDOWN_LABEL,
+  eventStatusLabel,
+  slugify,
+} from '../data/constants'
 import type { EventStatus, McEvent } from '../data/types'
 
 type Props = {
@@ -85,6 +89,8 @@ function EventForm({
     installments: event?.installment_min_percent != null,
     installment_min_percent: event?.installment_min_percent ?? 50,
     installment_due_at: toLocal(event?.installment_due_at),
+    countdown_at: toLocal(event?.countdown_at),
+    countdown_label: event?.countdown_label ?? '',
     categories: (
       event?.product_categories ?? [
         'การ์ด / ของสะสม',
@@ -128,6 +134,8 @@ function EventForm({
         installment_due_at: f.installments
           ? fromLocal(f.installment_due_at)
           : null,
+        countdown_at: fromLocal(f.countdown_at),
+        countdown_label: f.countdown_label.trim() || null,
         product_categories: f.categories
           .split('\n')
           .map((c) => c.trim())
@@ -223,6 +231,38 @@ function EventForm({
             value={f.ends_at}
             onChange={(e) => set('ends_at', e.target.value)}
           />
+        </div>
+      </div>
+      <div className='grid gap-3 rounded-lg border p-3'>
+        <div>
+          <p className='flex items-center gap-2 text-sm font-medium'>
+            <span className='size-2 animate-pulse rounded-full bg-red-500' />
+            นับถอยหลังหน้าจอง (LIVE)
+          </p>
+          <p className='text-xs text-muted-foreground'>
+            แสดงวัน ชั่วโมง นาที วินาที ที่เหลือบนหน้าจอง · เว้นวันเวลาว่างไว้ =
+            ไม่แสดง
+          </p>
+        </div>
+        <div className='grid grid-cols-2 gap-3'>
+          <div className='grid gap-2'>
+            <Label htmlFor='ev-cd-label'>ข้อความ</Label>
+            <Input
+              id='ev-cd-label'
+              placeholder={DEFAULT_COUNTDOWN_LABEL}
+              value={f.countdown_label}
+              onChange={(e) => set('countdown_label', e.target.value)}
+            />
+          </div>
+          <div className='grid gap-2'>
+            <Label htmlFor='ev-cd-at'>นับถอยหลังถึง</Label>
+            <Input
+              id='ev-cd-at'
+              type='datetime-local'
+              value={f.countdown_at}
+              onChange={(e) => set('countdown_at', e.target.value)}
+            />
+          </div>
         </div>
       </div>
       {/* hold_minutes is no longer used: bookings never expire (kept in the form data as is) */}
