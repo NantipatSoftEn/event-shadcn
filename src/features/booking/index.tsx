@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { format } from 'date-fns'
+import { Link } from '@tanstack/react-router'
 import { th } from 'date-fns/locale'
-import { CalendarDays, MapPin, MessageCircle, Receipt } from 'lucide-react'
+import { CalendarDays, MapPin, Receipt, Store, Ticket } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -29,15 +30,16 @@ import { ZoneCards } from './components/zone-cards'
 
 type Mode = {
   /**
-   * true: back office, staff pick tables and book for a customer.
-   * false: the public page, customers only look at the plan and tap shops.
+   * book: the public booking page, customers pick tables and book.
+   * view: the public shop map, look only and tap shops.
+   * staff: back office, staff pick tables and book for a customer.
    */
-  staff?: boolean
+  mode?: 'book' | 'view' | 'staff'
 }
 
-export function BookTables({ slug, staff }: { slug: string } & Mode) {
+export function BookTables({ slug, mode = 'book' }: { slug: string } & Mode) {
   const { data, isLoading, error } = usePublicEvent(slug)
-  const Shell = staff ? StaffShell : PublicShell
+  const Shell = mode === 'staff' ? StaffShell : PublicShell
 
   if (isLoading)
     return (
@@ -56,15 +58,17 @@ export function BookTables({ slug, staff }: { slug: string } & Mode) {
         </div>
       </Shell>
     )
-  return <BookingView {...data} staff={staff} />
+  return <BookingView {...data} mode={mode} />
 }
 
 function BookingView({
   event,
   zones,
   shapes,
-  staff,
+  mode = 'book',
 }: NonNullable<ReturnType<typeof usePublicEvent>['data']> & Mode) {
+  const staff = mode === 'staff'
+  const canBook = mode !== 'view'
   const Shell = staff ? StaffShell : PublicShell
   const { data: tables = [], dataUpdatedAt } = useTables(event.id)
   const { connected } = useTablesRealtime(event.id)
@@ -141,7 +145,11 @@ function BookingView({
             )}
             <div>
               <p className='text-sm font-medium tracking-widest text-muted-foreground uppercase'>
-                {staff ? 'จองโต๊ะให้ลูกค้า' : 'ผังโต๊ะขายการ์ด'}
+                {staff
+                  ? 'จองโต๊ะให้ลูกค้า'
+                  : canBook
+                    ? 'จองโต๊ะขายการ์ด'
+                    : 'ผังร้านค้า'}
               </p>
               <h1 className='mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl'>
                 {event.name}
@@ -194,25 +202,21 @@ function BookingView({
           <Pill value={counts.total} label='ทั้งหมด' />
           <Pill value={zones.length} label='โซน' />
         </div>
-        {staff && !isOpen && (
+        {canBook && !isOpen && (
           <p className='mt-4 rounded-lg bg-amber-500/15 px-3 py-2 text-sm text-amber-800 dark:text-amber-300'>
             งานนี้ยังไม่เปิดให้จอง ดูผังได้อย่างเดียว
           </p>
         )}
-        {!staff && (
-          <p className='mt-4 flex items-center gap-2 rounded-lg bg-primary/10 px-3 py-2 text-sm'>
-            <MessageCircle className='size-4 shrink-0' />
-            <span>
-              สนใจจองโต๊ะ ติดต่อผู้จัดงาน
-              {event.contact_line && (
-                <>
-                  {' '}
-                  <b>{event.contact_line}</b>
-                </>
-              )}
-              {' · '}แตะโลโก้ร้านในผังเพื่อดูชื่อร้าน
-            </span>
-          </p>
+        {!canBook && (
+          <div className='mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-primary/10 px-3 py-2 text-sm'>
+            <Store className='size-4 shrink-0' />
+            <span className='flex-1'>แตะโลโก้ร้านในผังเพื่อดูชื่อร้าน</span>
+            <Button asChild size='sm'>
+              <Link to='/book/$slug' params={{ slug: event.slug }}>
+                <Ticket /> ไปหน้าจองโต๊ะ
+              </Link>
+            </Button>
+          </div>
         )}
       </section>
 
@@ -243,7 +247,7 @@ function BookingView({
       <section
         className={cn(
           'grid gap-4',
-          staff && 'lg:grid-cols-[minmax(0,1fr)_340px]'
+          canBook && 'lg:grid-cols-[minmax(0,1fr)_340px]'
         )}
       >
         <div className='flex min-w-0 flex-col gap-3'>
@@ -252,7 +256,7 @@ function BookingView({
               <h2 className='text-lg font-semibold'>ผังโต๊ะ</h2>
               <LastUpdated at={dataUpdatedAt} connected={connected} />
             </div>
-            <PlanLegend readOnly={!staff} />
+            <PlanLegend readOnly={!canBook} />
           </div>
           <BookingPlan
             event={event}
@@ -262,12 +266,12 @@ function BookingView({
             activeZone={activeZone}
             selected={selected}
             onToggle={toggle}
-            onClear={staff ? () => setPicked(new Set()) : undefined}
+            onClear={canBook ? () => setPicked(new Set()) : undefined}
             logos={logos}
-            readOnly={!staff}
+            readOnly={!canBook}
           />
         </div>
-        {staff && (
+        {canBook && (
           <div className='hidden lg:block'>
             <div className='sticky top-4'>
               <Cart
@@ -283,7 +287,7 @@ function BookingView({
         )}
       </section>
 
-      {staff && (
+      {canBook && (
         <>
           {/* mobile bottom bar */}
           <div
@@ -322,7 +326,7 @@ function BookingView({
             tables={selectedTables}
             zones={zones}
             onBooked={() => setPicked(new Set())}
-            prefill={false}
+            prefill={!staff}
           />
         </>
       )}

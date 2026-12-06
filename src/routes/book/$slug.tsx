@@ -1,12 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { BookTables } from '@/features/booking'
 
-// Public seat map: customers look at the plan and tap shops (booking is done in the back office).
+// Public booking page: customers pick tables and book.
 export const Route = createFileRoute('/book/$slug')({
-  component: PublicPlan,
+  component: PublicBooking,
 })
 
-function PublicPlan() {
+function PublicBooking() {
   const { slug } = Route.useParams()
-  return <BookTables slug={slug} />
+  return <BookTables slug={slug} mode='book' />
 }

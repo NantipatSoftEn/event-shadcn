@@ -98,7 +98,7 @@ export function NavUser({ user }: NavUserProps) {
                 <DropdownMenuItem asChild>
                   <Link to='/'>
                     <Store />
-                    ดูหน้าลูกค้า
+                    ดูหน้าจองของลูกค้า
                   </Link>
                 </DropdownMenuItem>
               </DropdownMenuGroup>

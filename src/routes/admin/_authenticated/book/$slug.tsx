@@ -8,5 +8,5 @@ export const Route = createFileRoute('/admin/_authenticated/book/$slug')({
 
 function StaffBooking() {
   const { slug } = Route.useParams()
-  return <BookTables slug={slug} staff />
+  return <BookTables slug={slug} mode='staff' />
 }
