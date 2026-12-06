@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   MailCheck,
   Workflow,
+  Ticket,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -51,6 +52,11 @@ export const sidebarData: SidebarData = {
           icon: CalendarRange,
         },
         {
+          title: 'จองโต๊ะ',
+          url: '/admin/book',
+          icon: Ticket,
+        },
+        {
           title: 'การจองและสลิป',
           url: '/admin/bookings',
           icon: ReceiptText,
@@ -76,7 +82,7 @@ export const sidebarData: SidebarData = {
           icon: Workflow,
         },
         {
-          title: 'ดูหน้าจอง',
+          title: 'ดูหน้าลูกค้า (ผังโต๊ะ)',
           url: '/',
           icon: Store,
         },

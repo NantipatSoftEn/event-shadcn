@@ -29,12 +29,14 @@ import { Route as AdminAuthenticatedFlowIndexRouteImport } from './routes/admin/
 import { Route as AdminAuthenticatedEventsIndexRouteImport } from './routes/admin/_authenticated/events/index'
 import { Route as AdminAuthenticatedEmailIndexRouteImport } from './routes/admin/_authenticated/email/index'
 import { Route as AdminAuthenticatedBookingsIndexRouteImport } from './routes/admin/_authenticated/bookings/index'
+import { Route as AdminAuthenticatedBookIndexRouteImport } from './routes/admin/_authenticated/book/index'
 import { Route as AdminAuthenticatedAdminsIndexRouteImport } from './routes/admin/_authenticated/admins/index'
 import { Route as AdminAuthenticatedSettingsNotificationsRouteImport } from './routes/admin/_authenticated/settings/notifications'
 import { Route as AdminAuthenticatedSettingsDisplayRouteImport } from './routes/admin/_authenticated/settings/display'
 import { Route as AdminAuthenticatedSettingsAppearanceRouteImport } from './routes/admin/_authenticated/settings/appearance'
 import { Route as AdminAuthenticatedSettingsAccountRouteImport } from './routes/admin/_authenticated/settings/account'
 import { Route as AdminAuthenticatedErrorsErrorRouteImport } from './routes/admin/_authenticated/errors/$error'
+import { Route as AdminAuthenticatedBookSlugRouteImport } from './routes/admin/_authenticated/book/$slug'
 import { Route as AdminAuthenticatedEventsEventIdIndexRouteImport } from './routes/admin/_authenticated/events/$eventId/index'
 import { Route as AdminAuthenticatedEventsEventIdLayoutRouteImport } from './routes/admin/_authenticated/events/$eventId/layout'
 
@@ -145,6 +147,12 @@ const AdminAuthenticatedBookingsIndexRoute =
     path: '/bookings/',
     getParentRoute: () => AdminAuthenticatedRouteRoute,
   } as any)
+const AdminAuthenticatedBookIndexRoute =
+  AdminAuthenticatedBookIndexRouteImport.update({
+    id: '/book/',
+    path: '/book/',
+    getParentRoute: () => AdminAuthenticatedRouteRoute,
+  } as any)
 const AdminAuthenticatedAdminsIndexRoute =
   AdminAuthenticatedAdminsIndexRouteImport.update({
     id: '/admins/',
@@ -181,6 +189,12 @@ const AdminAuthenticatedErrorsErrorRoute =
     path: '/errors/$error',
     getParentRoute: () => AdminAuthenticatedRouteRoute,
   } as any)
+const AdminAuthenticatedBookSlugRoute =
+  AdminAuthenticatedBookSlugRouteImport.update({
+    id: '/book/$slug',
+    path: '/book/$slug',
+    getParentRoute: () => AdminAuthenticatedRouteRoute,
+  } as any)
 const AdminAuthenticatedEventsEventIdIndexRoute =
   AdminAuthenticatedEventsEventIdIndexRouteImport.update({
     id: '/events/$eventId/',
@@ -209,12 +223,14 @@ export interface FileRoutesByFullPath {
   '/pay/': typeof PayIndexRoute
   '/admin/settings': typeof AdminAuthenticatedSettingsRouteRouteWithChildren
   '/admin/': typeof AdminAuthenticatedIndexRoute
+  '/admin/book/$slug': typeof AdminAuthenticatedBookSlugRoute
   '/admin/errors/$error': typeof AdminAuthenticatedErrorsErrorRoute
   '/admin/settings/account': typeof AdminAuthenticatedSettingsAccountRoute
   '/admin/settings/appearance': typeof AdminAuthenticatedSettingsAppearanceRoute
   '/admin/settings/display': typeof AdminAuthenticatedSettingsDisplayRoute
   '/admin/settings/notifications': typeof AdminAuthenticatedSettingsNotificationsRoute
   '/admin/admins/': typeof AdminAuthenticatedAdminsIndexRoute
+  '/admin/book/': typeof AdminAuthenticatedBookIndexRoute
   '/admin/bookings/': typeof AdminAuthenticatedBookingsIndexRoute
   '/admin/email/': typeof AdminAuthenticatedEmailIndexRoute
   '/admin/events/': typeof AdminAuthenticatedEventsIndexRoute
@@ -237,12 +253,14 @@ export interface FileRoutesByTo {
   '/book': typeof BookIndexRoute
   '/pay': typeof PayIndexRoute
   '/admin': typeof AdminAuthenticatedIndexRoute
+  '/admin/book/$slug': typeof AdminAuthenticatedBookSlugRoute
   '/admin/errors/$error': typeof AdminAuthenticatedErrorsErrorRoute
   '/admin/settings/account': typeof AdminAuthenticatedSettingsAccountRoute
   '/admin/settings/appearance': typeof AdminAuthenticatedSettingsAppearanceRoute
   '/admin/settings/display': typeof AdminAuthenticatedSettingsDisplayRoute
   '/admin/settings/notifications': typeof AdminAuthenticatedSettingsNotificationsRoute
   '/admin/admins': typeof AdminAuthenticatedAdminsIndexRoute
+  '/admin/book': typeof AdminAuthenticatedBookIndexRoute
   '/admin/bookings': typeof AdminAuthenticatedBookingsIndexRoute
   '/admin/email': typeof AdminAuthenticatedEmailIndexRoute
   '/admin/events': typeof AdminAuthenticatedEventsIndexRoute
@@ -268,12 +286,14 @@ export interface FileRoutesById {
   '/pay/': typeof PayIndexRoute
   '/admin/_authenticated/settings': typeof AdminAuthenticatedSettingsRouteRouteWithChildren
   '/admin/_authenticated/': typeof AdminAuthenticatedIndexRoute
+  '/admin/_authenticated/book/$slug': typeof AdminAuthenticatedBookSlugRoute
   '/admin/_authenticated/errors/$error': typeof AdminAuthenticatedErrorsErrorRoute
   '/admin/_authenticated/settings/account': typeof AdminAuthenticatedSettingsAccountRoute
   '/admin/_authenticated/settings/appearance': typeof AdminAuthenticatedSettingsAppearanceRoute
   '/admin/_authenticated/settings/display': typeof AdminAuthenticatedSettingsDisplayRoute
   '/admin/_authenticated/settings/notifications': typeof AdminAuthenticatedSettingsNotificationsRoute
   '/admin/_authenticated/admins/': typeof AdminAuthenticatedAdminsIndexRoute
+  '/admin/_authenticated/book/': typeof AdminAuthenticatedBookIndexRoute
   '/admin/_authenticated/bookings/': typeof AdminAuthenticatedBookingsIndexRoute
   '/admin/_authenticated/email/': typeof AdminAuthenticatedEmailIndexRoute
   '/admin/_authenticated/events/': typeof AdminAuthenticatedEventsIndexRoute
@@ -300,12 +320,14 @@ export interface FileRouteTypes {
     | '/pay/'
     | '/admin/settings'
     | '/admin/'
+    | '/admin/book/$slug'
     | '/admin/errors/$error'
     | '/admin/settings/account'
     | '/admin/settings/appearance'
     | '/admin/settings/display'
     | '/admin/settings/notifications'
     | '/admin/admins/'
+    | '/admin/book/'
     | '/admin/bookings/'
     | '/admin/email/'
     | '/admin/events/'
@@ -328,12 +350,14 @@ export interface FileRouteTypes {
     | '/book'
     | '/pay'
     | '/admin'
+    | '/admin/book/$slug'
     | '/admin/errors/$error'
     | '/admin/settings/account'
     | '/admin/settings/appearance'
     | '/admin/settings/display'
     | '/admin/settings/notifications'
     | '/admin/admins'
+    | '/admin/book'
     | '/admin/bookings'
     | '/admin/email'
     | '/admin/events'
@@ -358,12 +382,14 @@ export interface FileRouteTypes {
     | '/pay/'
     | '/admin/_authenticated/settings'
     | '/admin/_authenticated/'
+    | '/admin/_authenticated/book/$slug'
     | '/admin/_authenticated/errors/$error'
     | '/admin/_authenticated/settings/account'
     | '/admin/_authenticated/settings/appearance'
     | '/admin/_authenticated/settings/display'
     | '/admin/_authenticated/settings/notifications'
     | '/admin/_authenticated/admins/'
+    | '/admin/_authenticated/book/'
     | '/admin/_authenticated/bookings/'
     | '/admin/_authenticated/email/'
     | '/admin/_authenticated/events/'
@@ -531,6 +557,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAuthenticatedBookingsIndexRouteImport
       parentRoute: typeof AdminAuthenticatedRouteRoute
     }
+    '/admin/_authenticated/book/': {
+      id: '/admin/_authenticated/book/'
+      path: '/book'
+      fullPath: '/admin/book/'
+      preLoaderRoute: typeof AdminAuthenticatedBookIndexRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
+    }
     '/admin/_authenticated/admins/': {
       id: '/admin/_authenticated/admins/'
       path: '/admins'
@@ -571,6 +604,13 @@ declare module '@tanstack/react-router' {
       path: '/errors/$error'
       fullPath: '/admin/errors/$error'
       preLoaderRoute: typeof AdminAuthenticatedErrorsErrorRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
+    }
+    '/admin/_authenticated/book/$slug': {
+      id: '/admin/_authenticated/book/$slug'
+      path: '/book/$slug'
+      fullPath: '/admin/book/$slug'
+      preLoaderRoute: typeof AdminAuthenticatedBookSlugRouteImport
       parentRoute: typeof AdminAuthenticatedRouteRoute
     }
     '/admin/_authenticated/events/$eventId/': {
@@ -619,8 +659,10 @@ const AdminAuthenticatedSettingsRouteRouteWithChildren =
 interface AdminAuthenticatedRouteRouteChildren {
   AdminAuthenticatedSettingsRouteRoute: typeof AdminAuthenticatedSettingsRouteRouteWithChildren
   AdminAuthenticatedIndexRoute: typeof AdminAuthenticatedIndexRoute
+  AdminAuthenticatedBookSlugRoute: typeof AdminAuthenticatedBookSlugRoute
   AdminAuthenticatedErrorsErrorRoute: typeof AdminAuthenticatedErrorsErrorRoute
   AdminAuthenticatedAdminsIndexRoute: typeof AdminAuthenticatedAdminsIndexRoute
+  AdminAuthenticatedBookIndexRoute: typeof AdminAuthenticatedBookIndexRoute
   AdminAuthenticatedBookingsIndexRoute: typeof AdminAuthenticatedBookingsIndexRoute
   AdminAuthenticatedEmailIndexRoute: typeof AdminAuthenticatedEmailIndexRoute
   AdminAuthenticatedEventsIndexRoute: typeof AdminAuthenticatedEventsIndexRoute
@@ -635,8 +677,10 @@ const AdminAuthenticatedRouteRouteChildren: AdminAuthenticatedRouteRouteChildren
     AdminAuthenticatedSettingsRouteRoute:
       AdminAuthenticatedSettingsRouteRouteWithChildren,
     AdminAuthenticatedIndexRoute: AdminAuthenticatedIndexRoute,
+    AdminAuthenticatedBookSlugRoute: AdminAuthenticatedBookSlugRoute,
     AdminAuthenticatedErrorsErrorRoute: AdminAuthenticatedErrorsErrorRoute,
     AdminAuthenticatedAdminsIndexRoute: AdminAuthenticatedAdminsIndexRoute,
+    AdminAuthenticatedBookIndexRoute: AdminAuthenticatedBookIndexRoute,
     AdminAuthenticatedBookingsIndexRoute: AdminAuthenticatedBookingsIndexRoute,
     AdminAuthenticatedEmailIndexRoute: AdminAuthenticatedEmailIndexRoute,
     AdminAuthenticatedEventsIndexRoute: AdminAuthenticatedEventsIndexRoute,

@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react'
 import { format } from 'date-fns'
-import { getRouteApi } from '@tanstack/react-router'
 import { th } from 'date-fns/locale'
-import { CalendarDays, MapPin, Receipt } from 'lucide-react'
+import { CalendarDays, MapPin, MessageCircle, Receipt } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -14,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
+import { AdminPage } from '@/features/events/components/admin-page'
 import { useTables, useTablesRealtime } from '@/features/events/data/api'
 import type { BoothTable } from '@/features/events/data/types'
 import { LookupForm } from '@/features/pay/lookup-form'
@@ -27,11 +27,17 @@ import { LiveCountdown } from './components/live-countdown'
 import { VenueGallery } from './components/venue-gallery'
 import { ZoneCards } from './components/zone-cards'
 
-const route = getRouteApi('/book/$slug')
+type Mode = {
+  /**
+   * true: back office, staff pick tables and book for a customer.
+   * false: the public page, customers only look at the plan and tap shops.
+   */
+  staff?: boolean
+}
 
-export function BookTables() {
-  const { slug } = route.useParams()
+export function BookTables({ slug, staff }: { slug: string } & Mode) {
   const { data, isLoading, error } = usePublicEvent(slug)
+  const Shell = staff ? StaffShell : PublicShell
 
   if (isLoading)
     return (
@@ -50,14 +56,16 @@ export function BookTables() {
         </div>
       </Shell>
     )
-  return <BookingView {...data} />
+  return <BookingView {...data} staff={staff} />
 }
 
 function BookingView({
   event,
   zones,
   shapes,
-}: NonNullable<ReturnType<typeof usePublicEvent>['data']>) {
+  staff,
+}: NonNullable<ReturnType<typeof usePublicEvent>['data']> & Mode) {
+  const Shell = staff ? StaffShell : PublicShell
   const { data: tables = [], dataUpdatedAt } = useTables(event.id)
   const { connected } = useTablesRealtime(event.id)
   const bookedKey = tables
@@ -133,7 +141,7 @@ function BookingView({
             )}
             <div>
               <p className='text-sm font-medium tracking-widest text-muted-foreground uppercase'>
-                จองโต๊ะขายการ์ด
+                {staff ? 'จองโต๊ะให้ลูกค้า' : 'ผังโต๊ะขายการ์ด'}
               </p>
               <h1 className='mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl'>
                 {event.name}
@@ -186,9 +194,24 @@ function BookingView({
           <Pill value={counts.total} label='ทั้งหมด' />
           <Pill value={zones.length} label='โซน' />
         </div>
-        {!isOpen && (
+        {staff && !isOpen && (
           <p className='mt-4 rounded-lg bg-amber-500/15 px-3 py-2 text-sm text-amber-800 dark:text-amber-300'>
             งานนี้ยังไม่เปิดให้จอง ดูผังได้อย่างเดียว
+          </p>
+        )}
+        {!staff && (
+          <p className='mt-4 flex items-center gap-2 rounded-lg bg-primary/10 px-3 py-2 text-sm'>
+            <MessageCircle className='size-4 shrink-0' />
+            <span>
+              สนใจจองโต๊ะ ติดต่อผู้จัดงาน
+              {event.contact_line && (
+                <>
+                  {' '}
+                  <b>{event.contact_line}</b>
+                </>
+              )}
+              {' · '}แตะโลโก้ร้านในผังเพื่อดูชื่อร้าน
+            </span>
           </p>
         )}
       </section>
@@ -217,14 +240,19 @@ function BookingView({
       </section>
 
       {/* plan + cart */}
-      <section className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]'>
+      <section
+        className={cn(
+          'grid gap-4',
+          staff && 'lg:grid-cols-[minmax(0,1fr)_340px]'
+        )}
+      >
         <div className='flex min-w-0 flex-col gap-3'>
           <div className='flex flex-wrap items-center justify-between gap-2'>
             <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
               <h2 className='text-lg font-semibold'>ผังโต๊ะ</h2>
               <LastUpdated at={dataUpdatedAt} connected={connected} />
             </div>
-            <PlanLegend />
+            <PlanLegend readOnly={!staff} />
           </div>
           <BookingPlan
             event={event}
@@ -234,62 +262,70 @@ function BookingView({
             activeZone={activeZone}
             selected={selected}
             onToggle={toggle}
-            onClear={() => setPicked(new Set())}
+            onClear={staff ? () => setPicked(new Set()) : undefined}
             logos={logos}
+            readOnly={!staff}
           />
         </div>
-        <div className='hidden lg:block'>
-          <div className='sticky top-4'>
-            <Cart
-              tables={selectedTables}
-              zones={zones}
-              disabled={!isOpen}
-              onRemove={toggle}
-              onClear={() => setPicked(new Set())}
-              onCheckout={() => setCheckout(true)}
-            />
+        {staff && (
+          <div className='hidden lg:block'>
+            <div className='sticky top-4'>
+              <Cart
+                tables={selectedTables}
+                zones={zones}
+                disabled={!isOpen}
+                onRemove={toggle}
+                onClear={() => setPicked(new Set())}
+                onCheckout={() => setCheckout(true)}
+              />
+            </div>
           </div>
-        </div>
+        )}
       </section>
 
-      {/* mobile bottom bar */}
-      <div
-        className={cn(
-          'fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 p-3 backdrop-blur transition-transform lg:hidden',
-          selectedTables.length ? 'translate-y-0' : 'translate-y-full'
-        )}
-      >
-        <div className='mx-auto flex max-w-3xl items-center gap-3'>
-          <div className='min-w-0 flex-1'>
-            <div className='truncate text-sm font-medium'>
-              {selectedTables.map((t) => t.code).join(', ')}
-            </div>
-            <div className='text-xl font-bold tabular-nums'>
-              ฿
-              {selectedTables
-                .reduce((s, t) => s + priceOf(t, zones), 0)
-                .toLocaleString('th-TH')}
+      {staff && (
+        <>
+          {/* mobile bottom bar */}
+          <div
+            className={cn(
+              'fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 p-3 backdrop-blur transition-transform lg:hidden',
+              selectedTables.length ? 'translate-y-0' : 'translate-y-full'
+            )}
+          >
+            <div className='mx-auto flex max-w-3xl items-center gap-3'>
+              <div className='min-w-0 flex-1'>
+                <div className='truncate text-sm font-medium'>
+                  {selectedTables.map((t) => t.code).join(', ')}
+                </div>
+                <div className='text-xl font-bold tabular-nums'>
+                  ฿
+                  {selectedTables
+                    .reduce((s, t) => s + priceOf(t, zones), 0)
+                    .toLocaleString('th-TH')}
+                </div>
+              </div>
+              <Button
+                size='lg'
+                onClick={() => setCheckout(true)}
+                disabled={!isOpen}
+              >
+                จอง {selectedTables.length} โต๊ะ
+              </Button>
             </div>
           </div>
-          <Button
-            size='lg'
-            onClick={() => setCheckout(true)}
-            disabled={!isOpen}
-          >
-            จอง {selectedTables.length} โต๊ะ
-          </Button>
-        </div>
-      </div>
-      <div className='h-20 lg:hidden' />
+          <div className='h-20 lg:hidden' />
 
-      <CheckoutDialog
-        open={checkout}
-        onOpenChange={setCheckout}
-        event={event}
-        tables={selectedTables}
-        zones={zones}
-        onBooked={() => setPicked(new Set())}
-      />
+          <CheckoutDialog
+            open={checkout}
+            onOpenChange={setCheckout}
+            event={event}
+            tables={selectedTables}
+            zones={zones}
+            onBooked={() => setPicked(new Set())}
+            prefill={false}
+          />
+        </>
+      )}
       <Dialog open={slipOpen} onOpenChange={setSlipOpen}>
         <DialogContent className='sm:max-w-md'>
           <DialogHeader>
@@ -322,11 +358,23 @@ function Pill({
   )
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+function PublicShell({ children }: { children: React.ReactNode }) {
   return (
     <div className='min-h-svh bg-background'>
       <BookingHeader />
       <main className='mx-auto grid max-w-7xl gap-6 px-4 py-6'>{children}</main>
     </div>
+  )
+}
+
+function StaffShell({ children }: { children: React.ReactNode }) {
+  return (
+    <AdminPage
+      title='จองโต๊ะ'
+      desc='เลือกโต๊ะแล้วกรอกข้อมูลร้านเพื่อจองให้ลูกค้า'
+      fluid
+    >
+      <div className='grid gap-6'>{children}</div>
+    </AdminPage>
   )
 }

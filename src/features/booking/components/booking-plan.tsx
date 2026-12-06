@@ -29,6 +29,8 @@ type Props = {
   onClear?: () => void
   /** shop logos of confirmed bookings, by table id */
   logos?: Map<string, BoothLogo>
+  /** customers' view: tables cannot be picked, only shops can be tapped */
+  readOnly?: boolean
 }
 
 const GOLD = '#f5b301'
@@ -44,6 +46,7 @@ export function BookingPlan({
   onToggle,
   onClear,
   logos,
+  readOnly,
 }: Props) {
   const W = event.canvas_width
   const H = event.canvas_height
@@ -59,9 +62,24 @@ export function BookingPlan({
   const items = [...tables, ...shapes]
   const pad = 30
   const minX = items.length ? Math.min(...items.map((i) => i.x)) - pad : 0
-  const minY = items.length ? Math.min(...items.map((i) => i.y)) - pad : 0
+  // logo pins float outside their tables: leave room for them
+  const pins = new Map(
+    tables
+      .filter((t) => t.status === 'booked' && logos?.has(t.id))
+      .map((t) => [t.id, pinOf(t, tables)])
+  )
+  const pinBoxes = [...pins.values()].map((p) => ({
+    y: p.cy - p.rad,
+    b: p.cy + p.rad,
+  }))
+  const minY = items.length
+    ? Math.min(...items.map((i) => i.y), ...pinBoxes.map((p) => p.y)) - pad
+    : 0
   const maxX = items.length ? Math.max(...items.map((i) => i.x + i.w)) + pad : W
-  const maxY = items.length ? Math.max(...items.map((i) => i.y + i.h)) + pad : H
+  const maxY = items.length
+    ? Math.max(...items.map((i) => i.y + i.h), ...pinBoxes.map((p) => p.b)) +
+      pad
+    : H
   const vw = maxX - minX
   const vh = maxY - minY
 
@@ -107,6 +125,15 @@ export function BookingPlan({
               <rect width='8' height='8' fill='#a1a1aa' />
               <path d='M0 0V8' stroke='#e4e4e7' strokeWidth='3' />
             </pattern>
+            <filter id='bk-shadow' x='-30%' y='-30%' width='160%' height='160%'>
+              <feDropShadow
+                dx='0'
+                dy='2'
+                stdDeviation='2.5'
+                floodColor='#000'
+                floodOpacity='0.3'
+              />
+            </filter>
           </defs>
           {event.floorplan_url && (
             <image
@@ -139,15 +166,14 @@ export function BookingPlan({
             const price = t.price_override ?? zone?.price ?? 0
             const booked = t.status === 'booked'
             const shop = booked ? logos?.get(t.id) : undefined
-            const logo = shop?.url
             const r = Math.min(7, t.h / 5)
-            // booked tables with a logo open the shop popup instead
-            const tappable = free || !!logo
+            // free tables are picked (not in view-only mode); a shop's table opens its popup
+            const pickable = free && !readOnly
+            const tappable = pickable || !!shop
             const activate = () => {
-              if (free) onToggle(t)
-              else if (logo) setShopOf(t)
+              if (pickable) onToggle(t)
+              else if (shop) setShopOf(t)
             }
-            const strip = Math.min(15, Math.max(11, t.h * 0.26))
             const label =
               t.status === 'booked'
                 ? 'จองแล้ว'
@@ -159,12 +185,12 @@ export function BookingPlan({
             return (
               <g
                 key={t.id}
-                role={logo ? 'button' : 'checkbox'}
-                aria-checked={logo ? undefined : mine}
+                role={shop || readOnly ? 'button' : 'checkbox'}
+                aria-checked={shop || readOnly ? undefined : mine}
                 aria-disabled={!tappable}
                 aria-label={
-                  logo
-                    ? `${t.code} ${shop?.shopName ?? 'ร้านค้า'} ดูร้าน`
+                  shop
+                    ? `${t.code} ${shop.shopName ?? 'ร้านค้า'} ดูร้าน`
                     : `${t.code} ${label}`
                 }
                 tabIndex={tappable && !dim ? 0 : -1}
@@ -177,15 +203,18 @@ export function BookingPlan({
                 }}
                 className='outline-none [&:focus-visible>rect]:stroke-foreground'
                 style={{
-                  cursor: tappable ? 'pointer' : 'not-allowed',
-                  // a booked table with a logo stays readable: only its gray tile is faded
-                  opacity: dim ? 0.18 : booked && !logo ? 0.45 : 1,
+                  cursor: tappable
+                    ? 'pointer'
+                    : readOnly
+                      ? 'default'
+                      : 'not-allowed',
+                  opacity: dim ? 0.18 : booked ? 0.45 : 1,
                   transition: 'opacity .2s',
                 }}
               >
                 <title>
-                  {logo
-                    ? `${t.code} · ${shop?.shopName ?? 'ร้านค้า'} · แตะเพื่อดูร้าน`
+                  {shop
+                    ? `${t.code} · ${shop.shopName ?? 'ร้านค้า'} · แตะเพื่อดูร้าน`
                     : `${t.code} · ${zone?.name ?? ''} · ${label}`}
                 </title>
                 <rect
@@ -194,48 +223,28 @@ export function BookingPlan({
                   width={t.w}
                   height={t.h}
                   rx={r}
-                  // a logo sits on a white tile so it reads at full size
-                  fill={logo ? '#fff' : (fill ?? '#64748b')}
-                  stroke={mine ? GOLD : logo ? '#a1a1aa' : 'transparent'}
-                  strokeWidth={mine ? 5 : logo ? 1.5 : 3}
+                  fill={fill ?? '#64748b'}
+                  stroke={mine ? GOLD : 'transparent'}
+                  strokeWidth={mine ? 5 : 3}
                 />
-                {logo && (
-                  <>
-                    {/* the logo fills the whole table */}
-                    <image
-                      href={logo}
-                      x={t.x + 2}
-                      y={t.y + 2}
-                      width={t.w - 4}
-                      height={t.h - 4}
-                      preserveAspectRatio='xMidYMid meet'
-                      pointerEvents='none'
-                    />
-                    {/* table code in a thin dark strip along the bottom */}
-                    <path
-                      d={`M${t.x} ${t.y + t.h - strip}h${t.w}v${strip - r}a${r} ${r} 0 0 1 -${r} ${r}h-${t.w - 2 * r}a${r} ${r} 0 0 1 -${r} -${r}z`}
-                      fill='#18181b'
-                      opacity={0.72}
-                      pointerEvents='none'
-                    />
-                  </>
-                )}
-                <text
-                  x={t.x + t.w / 2}
-                  y={logo ? t.y + t.h - strip / 2 : t.y + t.h / 2}
-                  dominantBaseline='central'
-                  textAnchor='middle'
-                  fontSize={logo ? Math.min(strip - 3, fs) : fs}
-                  fontWeight={700}
-                  fill={
-                    t.status === 'held' || t.status === 'blocked'
-                      ? '#3f3f46'
-                      : '#fff'
-                  }
-                  pointerEvents='none'
-                >
-                  {t.code}
-                </text>
+                {
+                  <text
+                    x={t.x + t.w / 2}
+                    y={t.y + t.h / 2}
+                    dominantBaseline='central'
+                    textAnchor='middle'
+                    fontSize={fs}
+                    fontWeight={700}
+                    fill={
+                      t.status === 'held' || t.status === 'blocked'
+                        ? '#3f3f46'
+                        : '#fff'
+                    }
+                    pointerEvents='none'
+                  >
+                    {t.code}
+                  </text>
+                }
                 {mine && (
                   <g pointerEvents='none'>
                     <circle cx={t.x + t.w} cy={t.y} r={11} fill={GOLD} />
@@ -249,6 +258,64 @@ export function BookingPlan({
                     />
                   </g>
                 )}
+              </g>
+            )
+          })}
+          {/* shop logos: a round badge bigger than the table, floating above it, drawn over everything */}
+          {tables.map((t) => {
+            const shop = t.status === 'booked' ? logos?.get(t.id) : undefined
+            const pin = pins.get(t.id)
+            if (!shop || !pin) return null
+            const dim = activeZone !== null && t.zone_id !== activeZone
+            const { cx, cy, rad, tail, up } = pin
+            // where the tail meets the circle, and its tip on the table edge
+            const base = up ? cy + rad - tail * 0.6 : cy - rad + tail * 0.6
+            const tip = up ? t.y + 1 : t.y + t.h - 1
+            const img = rad * 1.64
+            return (
+              <g
+                key={`logo-${t.id}`}
+                onClick={() => setShopOf(t)}
+                aria-hidden
+                style={{
+                  cursor: 'pointer',
+                  opacity: dim ? 0.18 : 1,
+                  transition: 'opacity .2s',
+                }}
+              >
+                <title>{`${t.code} · ${shop.shopName ?? 'ร้านค้า'} · แตะเพื่อดูร้าน`}</title>
+                <clipPath id={`bk-logo-${t.id}`}>
+                  <circle cx={cx} cy={cy} r={rad - 2.5} />
+                </clipPath>
+                <g filter='url(#bk-shadow)'>
+                  {/* tail pointing at the table */}
+                  <path
+                    d={`M${cx - tail} ${base}L${cx} ${tip}L${cx + tail} ${base}Z`}
+                    fill='#fff'
+                    stroke='#a1a1aa'
+                    strokeWidth={2}
+                    strokeLinejoin='round'
+                  />
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={rad}
+                    fill='#fff'
+                    stroke='#a1a1aa'
+                    strokeWidth={2}
+                  />
+                </g>
+                {/* cover the tail's top edge so circle and tail read as one pin */}
+                <circle cx={cx} cy={cy} r={rad - 1} fill='#fff' />
+                <image
+                  href={shop.url}
+                  x={cx - img / 2}
+                  y={cy - img / 2}
+                  width={img}
+                  height={img}
+                  preserveAspectRatio='xMidYMid meet'
+                  clipPath={`url(#bk-logo-${t.id})`}
+                />
               </g>
             )
           })}
@@ -305,6 +372,37 @@ export function BookingPlan({
       </div>
     </div>
   )
+}
+
+/**
+ * Where a shop's round logo pin goes: above its table, bigger than the table is tall.
+ * When another table sits right above (tables placed back to back), the pin would hide it,
+ * so it goes below the table instead.
+ */
+function pinOf(t: BoothTable, tables: BoothTable[]) {
+  const rad = (Math.max(t.w, t.h) * 0.85) / 2
+  const tail = Math.max(6, rad * 0.18)
+  const reach = 2 * rad + tail
+  const overlapsX = (o: BoothTable) => o.x < t.x + t.w && o.x + o.w > t.x
+  const blockedAbove = tables.some(
+    (o) =>
+      o.id !== t.id &&
+      overlapsX(o) &&
+      o.y + o.h <= t.y + 1 &&
+      t.y - (o.y + o.h) < reach
+  )
+  const blockedBelow = tables.some(
+    (o) =>
+      o.id !== t.id &&
+      overlapsX(o) &&
+      o.y >= t.y + t.h - 1 &&
+      o.y - (t.y + t.h) < reach
+  )
+  const up = !blockedAbove || blockedBelow
+  const cx = t.x + t.w / 2
+  // the circle plus its little tail just touch the table edge
+  const cy = up ? t.y - tail - rad + 2 : t.y + t.h + tail + rad - 2
+  return { cx, cy, rad, tail, up }
 }
 
 /** Popup with the shop's logo and name, opened by tapping one of its tables. */
@@ -364,7 +462,7 @@ function ShopDialog({
   )
 }
 
-export function PlanLegend() {
+export function PlanLegend({ readOnly }: { readOnly?: boolean }) {
   const item = (swatch: React.ReactNode, label: string) => (
     <span className='flex items-center gap-1.5'>
       {swatch}
@@ -377,10 +475,11 @@ export function PlanLegend() {
         <span className='size-3.5 rounded bg-gradient-to-br from-rose-500 via-amber-500 to-sky-500' />,
         'ว่าง (สีตามโซน)'
       )}
-      {item(
-        <span className='size-3.5 rounded bg-rose-500 ring-2 ring-[#f5b301] ring-offset-1 ring-offset-background' />,
-        'ที่คุณเลือก'
-      )}
+      {!readOnly &&
+        item(
+          <span className='size-3.5 rounded bg-rose-500 ring-2 ring-[#f5b301] ring-offset-1 ring-offset-background' />,
+          'ที่คุณเลือก'
+        )}
       {item(<span className='size-3.5 rounded bg-zinc-500/50' />, 'จองแล้ว')}
       {item(
         <span className='size-3.5 rounded bg-[repeating-linear-gradient(45deg,#a1a1aa_0_3px,#e4e4e7_3px_6px)]' />,
