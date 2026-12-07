@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { format } from 'date-fns'
-import { th } from 'date-fns/locale'
+import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { DEFAULT_COUNTDOWN_LABEL } from '@/features/events/data/constants'
 import { splitRemaining } from '../countdown'
@@ -30,14 +29,20 @@ export function LiveCountdown({
 }) {
   const target = new Date(at).getTime()
   const now = useNow(target)
+  const { t, date } = useI18n()
   if (Number.isNaN(target)) return null
   const r = splitRemaining(target, now)
   const units = [
-    { v: r.days, l: 'วัน' },
-    { v: r.hours, l: 'ชั่วโมง' },
-    { v: r.minutes, l: 'นาที' },
-    { v: r.seconds, l: 'วินาที' },
+    { v: r.days, l: t('cd.days'), pad: false },
+    { v: r.hours, l: t('cd.hours'), pad: true },
+    { v: r.minutes, l: t('cd.minutes'), pad: true },
+    { v: r.seconds, l: t('cd.seconds'), pad: true },
   ]
+  // the admin's own label stays as typed; no label (or the stock Thai one) follows the page language
+  const heading =
+    label?.trim() && label.trim() !== DEFAULT_COUNTDOWN_LABEL
+      ? label
+      : t('cd.defaultLabel')
 
   return (
     <div
@@ -49,12 +54,10 @@ export function LiveCountdown({
       aria-live='off'
     >
       <div className='flex items-center justify-between gap-3'>
-        <p className='text-sm font-medium'>
-          {label || DEFAULT_COUNTDOWN_LABEL}
-        </p>
+        <p className='text-sm font-medium'>{heading}</p>
         {r.done ? (
           <span className='rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground'>
-            หมดเวลาแล้ว
+            {t('cd.done')}
           </span>
         ) : (
           <span className='inline-flex items-center gap-1.5 rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-bold tracking-wider text-red-600 dark:text-red-400'>
@@ -76,14 +79,14 @@ export function LiveCountdown({
             )}
           >
             <span className='text-2xl font-extrabold tabular-nums sm:text-3xl'>
-              {u.l === 'วัน' ? u.v : pad(u.v)}
+              {u.pad ? pad(u.v) : u.v}
             </span>
             <span className='text-[11px] text-muted-foreground'>{u.l}</span>
           </div>
         ))}
       </div>
       <p className='text-xs text-muted-foreground'>
-        ถึง {format(new Date(target), 'd MMM yyyy · HH:mm น.', { locale: th })}
+        {t('cd.until', { when: date(target, 'countdown') })}
       </p>
     </div>
   )

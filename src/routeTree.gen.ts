@@ -10,33 +10,33 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as errors401RouteImport } from './routes/(errors)/401'
-import { Route as errors403RouteImport } from './routes/(errors)/403'
-import { Route as errors404RouteImport } from './routes/(errors)/404'
-import { Route as errors500RouteImport } from './routes/(errors)/500'
-import { Route as errors503RouteImport } from './routes/(errors)/503'
-import { Route as AdminAuthenticatedRouteRouteImport } from './routes/admin/_authenticated/route'
-import { Route as AdminSignInRouteImport } from './routes/admin/sign-in'
-import { Route as BookIndexRouteImport } from './routes/book/index'
-import { Route as BookSlugRouteImport } from './routes/book/$slug'
 import { Route as PayIndexRouteImport } from './routes/pay/index'
+import { Route as BookIndexRouteImport } from './routes/book/index'
 import { Route as PayTokenRouteImport } from './routes/pay/$token'
+import { Route as BookSlugRouteImport } from './routes/book/$slug'
+import { Route as AdminSignInRouteImport } from './routes/admin/sign-in'
+import { Route as errors503RouteImport } from './routes/(errors)/503'
+import { Route as errors500RouteImport } from './routes/(errors)/500'
+import { Route as errors404RouteImport } from './routes/(errors)/404'
+import { Route as errors403RouteImport } from './routes/(errors)/403'
+import { Route as errors401RouteImport } from './routes/(errors)/401'
+import { Route as AdminAuthenticatedRouteRouteImport } from './routes/admin/_authenticated/route'
 import { Route as AdminAuthenticatedIndexRouteImport } from './routes/admin/_authenticated/index'
 import { Route as AdminAuthenticatedSettingsRouteRouteImport } from './routes/admin/_authenticated/settings/route'
-import { Route as AdminAuthenticatedAdminsIndexRouteImport } from './routes/admin/_authenticated/admins/index'
-import { Route as AdminAuthenticatedBookIndexRouteImport } from './routes/admin/_authenticated/book/index'
-import { Route as AdminAuthenticatedBookSlugRouteImport } from './routes/admin/_authenticated/book/$slug'
-import { Route as AdminAuthenticatedBookingsIndexRouteImport } from './routes/admin/_authenticated/bookings/index'
-import { Route as AdminAuthenticatedEmailIndexRouteImport } from './routes/admin/_authenticated/email/index'
-import { Route as AdminAuthenticatedErrorsErrorRouteImport } from './routes/admin/_authenticated/errors/$error'
-import { Route as AdminAuthenticatedEventsIndexRouteImport } from './routes/admin/_authenticated/events/index'
-import { Route as AdminAuthenticatedFlowIndexRouteImport } from './routes/admin/_authenticated/flow/index'
-import { Route as AdminAuthenticatedSettingsIndexRouteImport } from './routes/admin/_authenticated/settings/index'
-import { Route as AdminAuthenticatedSettingsAccountRouteImport } from './routes/admin/_authenticated/settings/account'
-import { Route as AdminAuthenticatedSettingsAppearanceRouteImport } from './routes/admin/_authenticated/settings/appearance'
-import { Route as AdminAuthenticatedSettingsDisplayRouteImport } from './routes/admin/_authenticated/settings/display'
-import { Route as AdminAuthenticatedSettingsNotificationsRouteImport } from './routes/admin/_authenticated/settings/notifications'
 import { Route as AdminAuthenticatedSlip2goIndexRouteImport } from './routes/admin/_authenticated/slip2go/index'
+import { Route as AdminAuthenticatedSettingsIndexRouteImport } from './routes/admin/_authenticated/settings/index'
+import { Route as AdminAuthenticatedFlowIndexRouteImport } from './routes/admin/_authenticated/flow/index'
+import { Route as AdminAuthenticatedEventsIndexRouteImport } from './routes/admin/_authenticated/events/index'
+import { Route as AdminAuthenticatedEmailIndexRouteImport } from './routes/admin/_authenticated/email/index'
+import { Route as AdminAuthenticatedBookingsIndexRouteImport } from './routes/admin/_authenticated/bookings/index'
+import { Route as AdminAuthenticatedBookIndexRouteImport } from './routes/admin/_authenticated/book/index'
+import { Route as AdminAuthenticatedAdminsIndexRouteImport } from './routes/admin/_authenticated/admins/index'
+import { Route as AdminAuthenticatedSettingsNotificationsRouteImport } from './routes/admin/_authenticated/settings/notifications'
+import { Route as AdminAuthenticatedSettingsDisplayRouteImport } from './routes/admin/_authenticated/settings/display'
+import { Route as AdminAuthenticatedSettingsAppearanceRouteImport } from './routes/admin/_authenticated/settings/appearance'
+import { Route as AdminAuthenticatedSettingsAccountRouteImport } from './routes/admin/_authenticated/settings/account'
+import { Route as AdminAuthenticatedErrorsErrorRouteImport } from './routes/admin/_authenticated/errors/$error'
+import { Route as AdminAuthenticatedBookSlugRouteImport } from './routes/admin/_authenticated/book/$slug'
 import { Route as AdminAuthenticatedEventsEventIdIndexRouteImport } from './routes/admin/_authenticated/events/$eventId/index'
 import { Route as AdminAuthenticatedEventsEventIdLayoutRouteImport } from './routes/admin/_authenticated/events/$eventId/layout'
 
@@ -45,39 +45,9 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const errors401Route = errors401RouteImport.update({
-  id: '/(errors)/401',
-  path: '/401',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const errors403Route = errors403RouteImport.update({
-  id: '/(errors)/403',
-  path: '/403',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const errors404Route = errors404RouteImport.update({
-  id: '/(errors)/404',
-  path: '/404',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const errors500Route = errors500RouteImport.update({
-  id: '/(errors)/500',
-  path: '/500',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const errors503Route = errors503RouteImport.update({
-  id: '/(errors)/503',
-  path: '/503',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminAuthenticatedRouteRoute = AdminAuthenticatedRouteRouteImport.update({
-  id: '/admin/_authenticated',
-  path: '/admin',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminSignInRoute = AdminSignInRouteImport.update({
-  id: '/admin/sign-in',
-  path: '/admin/sign-in',
+const PayIndexRoute = PayIndexRouteImport.update({
+  id: '/pay/',
+  path: '/pay/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BookIndexRoute = BookIndexRouteImport.update({
@@ -85,19 +55,49 @@ const BookIndexRoute = BookIndexRouteImport.update({
   path: '/book/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PayTokenRoute = PayTokenRouteImport.update({
+  id: '/pay/$token',
+  path: '/pay/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BookSlugRoute = BookSlugRouteImport.update({
   id: '/book/$slug',
   path: '/book/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PayIndexRoute = PayIndexRouteImport.update({
-  id: '/pay/',
-  path: '/pay/',
+const AdminSignInRoute = AdminSignInRouteImport.update({
+  id: '/admin/sign-in',
+  path: '/admin/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PayTokenRoute = PayTokenRouteImport.update({
-  id: '/pay/$token',
-  path: '/pay/$token',
+const errors503Route = errors503RouteImport.update({
+  id: '/(errors)/503',
+  path: '/503',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const errors500Route = errors500RouteImport.update({
+  id: '/(errors)/500',
+  path: '/500',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const errors404Route = errors404RouteImport.update({
+  id: '/(errors)/404',
+  path: '/404',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const errors403Route = errors403RouteImport.update({
+  id: '/(errors)/403',
+  path: '/403',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const errors401Route = errors401RouteImport.update({
+  id: '/(errors)/401',
+  path: '/401',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminAuthenticatedRouteRoute = AdminAuthenticatedRouteRouteImport.update({
+  id: '/admin/_authenticated',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminAuthenticatedIndexRoute = AdminAuthenticatedIndexRouteImport.update({
@@ -111,52 +111,10 @@ const AdminAuthenticatedSettingsRouteRoute =
     path: '/settings',
     getParentRoute: () => AdminAuthenticatedRouteRoute,
   } as any)
-const AdminAuthenticatedAdminsIndexRoute =
-  AdminAuthenticatedAdminsIndexRouteImport.update({
-    id: '/admins/',
-    path: '/admins/',
-    getParentRoute: () => AdminAuthenticatedRouteRoute,
-  } as any)
-const AdminAuthenticatedBookIndexRoute =
-  AdminAuthenticatedBookIndexRouteImport.update({
-    id: '/book/',
-    path: '/book/',
-    getParentRoute: () => AdminAuthenticatedRouteRoute,
-  } as any)
-const AdminAuthenticatedBookSlugRoute =
-  AdminAuthenticatedBookSlugRouteImport.update({
-    id: '/book/$slug',
-    path: '/book/$slug',
-    getParentRoute: () => AdminAuthenticatedRouteRoute,
-  } as any)
-const AdminAuthenticatedBookingsIndexRoute =
-  AdminAuthenticatedBookingsIndexRouteImport.update({
-    id: '/bookings/',
-    path: '/bookings/',
-    getParentRoute: () => AdminAuthenticatedRouteRoute,
-  } as any)
-const AdminAuthenticatedEmailIndexRoute =
-  AdminAuthenticatedEmailIndexRouteImport.update({
-    id: '/email/',
-    path: '/email/',
-    getParentRoute: () => AdminAuthenticatedRouteRoute,
-  } as any)
-const AdminAuthenticatedErrorsErrorRoute =
-  AdminAuthenticatedErrorsErrorRouteImport.update({
-    id: '/errors/$error',
-    path: '/errors/$error',
-    getParentRoute: () => AdminAuthenticatedRouteRoute,
-  } as any)
-const AdminAuthenticatedEventsIndexRoute =
-  AdminAuthenticatedEventsIndexRouteImport.update({
-    id: '/events/',
-    path: '/events/',
-    getParentRoute: () => AdminAuthenticatedRouteRoute,
-  } as any)
-const AdminAuthenticatedFlowIndexRoute =
-  AdminAuthenticatedFlowIndexRouteImport.update({
-    id: '/flow/',
-    path: '/flow/',
+const AdminAuthenticatedSlip2goIndexRoute =
+  AdminAuthenticatedSlip2goIndexRouteImport.update({
+    id: '/slip2go/',
+    path: '/slip2go/',
     getParentRoute: () => AdminAuthenticatedRouteRoute,
   } as any)
 const AdminAuthenticatedSettingsIndexRoute =
@@ -165,16 +123,46 @@ const AdminAuthenticatedSettingsIndexRoute =
     path: '/',
     getParentRoute: () => AdminAuthenticatedSettingsRouteRoute,
   } as any)
-const AdminAuthenticatedSettingsAccountRoute =
-  AdminAuthenticatedSettingsAccountRouteImport.update({
-    id: '/account',
-    path: '/account',
-    getParentRoute: () => AdminAuthenticatedSettingsRouteRoute,
+const AdminAuthenticatedFlowIndexRoute =
+  AdminAuthenticatedFlowIndexRouteImport.update({
+    id: '/flow/',
+    path: '/flow/',
+    getParentRoute: () => AdminAuthenticatedRouteRoute,
   } as any)
-const AdminAuthenticatedSettingsAppearanceRoute =
-  AdminAuthenticatedSettingsAppearanceRouteImport.update({
-    id: '/appearance',
-    path: '/appearance',
+const AdminAuthenticatedEventsIndexRoute =
+  AdminAuthenticatedEventsIndexRouteImport.update({
+    id: '/events/',
+    path: '/events/',
+    getParentRoute: () => AdminAuthenticatedRouteRoute,
+  } as any)
+const AdminAuthenticatedEmailIndexRoute =
+  AdminAuthenticatedEmailIndexRouteImport.update({
+    id: '/email/',
+    path: '/email/',
+    getParentRoute: () => AdminAuthenticatedRouteRoute,
+  } as any)
+const AdminAuthenticatedBookingsIndexRoute =
+  AdminAuthenticatedBookingsIndexRouteImport.update({
+    id: '/bookings/',
+    path: '/bookings/',
+    getParentRoute: () => AdminAuthenticatedRouteRoute,
+  } as any)
+const AdminAuthenticatedBookIndexRoute =
+  AdminAuthenticatedBookIndexRouteImport.update({
+    id: '/book/',
+    path: '/book/',
+    getParentRoute: () => AdminAuthenticatedRouteRoute,
+  } as any)
+const AdminAuthenticatedAdminsIndexRoute =
+  AdminAuthenticatedAdminsIndexRouteImport.update({
+    id: '/admins/',
+    path: '/admins/',
+    getParentRoute: () => AdminAuthenticatedRouteRoute,
+  } as any)
+const AdminAuthenticatedSettingsNotificationsRoute =
+  AdminAuthenticatedSettingsNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
     getParentRoute: () => AdminAuthenticatedSettingsRouteRoute,
   } as any)
 const AdminAuthenticatedSettingsDisplayRoute =
@@ -183,16 +171,28 @@ const AdminAuthenticatedSettingsDisplayRoute =
     path: '/display',
     getParentRoute: () => AdminAuthenticatedSettingsRouteRoute,
   } as any)
-const AdminAuthenticatedSettingsNotificationsRoute =
-  AdminAuthenticatedSettingsNotificationsRouteImport.update({
-    id: '/notifications',
-    path: '/notifications',
+const AdminAuthenticatedSettingsAppearanceRoute =
+  AdminAuthenticatedSettingsAppearanceRouteImport.update({
+    id: '/appearance',
+    path: '/appearance',
     getParentRoute: () => AdminAuthenticatedSettingsRouteRoute,
   } as any)
-const AdminAuthenticatedSlip2goIndexRoute =
-  AdminAuthenticatedSlip2goIndexRouteImport.update({
-    id: '/slip2go/',
-    path: '/slip2go/',
+const AdminAuthenticatedSettingsAccountRoute =
+  AdminAuthenticatedSettingsAccountRouteImport.update({
+    id: '/account',
+    path: '/account',
+    getParentRoute: () => AdminAuthenticatedSettingsRouteRoute,
+  } as any)
+const AdminAuthenticatedErrorsErrorRoute =
+  AdminAuthenticatedErrorsErrorRouteImport.update({
+    id: '/errors/$error',
+    path: '/errors/$error',
+    getParentRoute: () => AdminAuthenticatedRouteRoute,
+  } as any)
+const AdminAuthenticatedBookSlugRoute =
+  AdminAuthenticatedBookSlugRouteImport.update({
+    id: '/book/$slug',
+    path: '/book/$slug',
     getParentRoute: () => AdminAuthenticatedRouteRoute,
   } as any)
 const AdminAuthenticatedEventsEventIdIndexRoute =
@@ -424,53 +424,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/(errors)/401': {
-      id: '/(errors)/401'
-      path: '/401'
-      fullPath: '/401'
-      preLoaderRoute: typeof errors401RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/(errors)/403': {
-      id: '/(errors)/403'
-      path: '/403'
-      fullPath: '/403'
-      preLoaderRoute: typeof errors403RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/(errors)/404': {
-      id: '/(errors)/404'
-      path: '/404'
-      fullPath: '/404'
-      preLoaderRoute: typeof errors404RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/(errors)/500': {
-      id: '/(errors)/500'
-      path: '/500'
-      fullPath: '/500'
-      preLoaderRoute: typeof errors500RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/(errors)/503': {
-      id: '/(errors)/503'
-      path: '/503'
-      fullPath: '/503'
-      preLoaderRoute: typeof errors503RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/_authenticated': {
-      id: '/admin/_authenticated'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminAuthenticatedRouteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/sign-in': {
-      id: '/admin/sign-in'
-      path: '/admin/sign-in'
-      fullPath: '/admin/sign-in'
-      preLoaderRoute: typeof AdminSignInRouteImport
+    '/pay/': {
+      id: '/pay/'
+      path: '/pay'
+      fullPath: '/pay/'
+      preLoaderRoute: typeof PayIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/book/': {
@@ -480,6 +438,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BookIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pay/$token': {
+      id: '/pay/$token'
+      path: '/pay/$token'
+      fullPath: '/pay/$token'
+      preLoaderRoute: typeof PayTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/book/$slug': {
       id: '/book/$slug'
       path: '/book/$slug'
@@ -487,18 +452,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BookSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/pay/': {
-      id: '/pay/'
-      path: '/pay'
-      fullPath: '/pay/'
-      preLoaderRoute: typeof PayIndexRouteImport
+    '/admin/sign-in': {
+      id: '/admin/sign-in'
+      path: '/admin/sign-in'
+      fullPath: '/admin/sign-in'
+      preLoaderRoute: typeof AdminSignInRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/pay/$token': {
-      id: '/pay/$token'
-      path: '/pay/$token'
-      fullPath: '/pay/$token'
-      preLoaderRoute: typeof PayTokenRouteImport
+    '/(errors)/503': {
+      id: '/(errors)/503'
+      path: '/503'
+      fullPath: '/503'
+      preLoaderRoute: typeof errors503RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(errors)/500': {
+      id: '/(errors)/500'
+      path: '/500'
+      fullPath: '/500'
+      preLoaderRoute: typeof errors500RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(errors)/404': {
+      id: '/(errors)/404'
+      path: '/404'
+      fullPath: '/404'
+      preLoaderRoute: typeof errors404RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(errors)/403': {
+      id: '/(errors)/403'
+      path: '/403'
+      fullPath: '/403'
+      preLoaderRoute: typeof errors403RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(errors)/401': {
+      id: '/(errors)/401'
+      path: '/401'
+      fullPath: '/401'
+      preLoaderRoute: typeof errors401RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/_authenticated': {
+      id: '/admin/_authenticated'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminAuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/_authenticated/': {
@@ -515,60 +515,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAuthenticatedSettingsRouteRouteImport
       parentRoute: typeof AdminAuthenticatedRouteRoute
     }
-    '/admin/_authenticated/admins/': {
-      id: '/admin/_authenticated/admins/'
-      path: '/admins'
-      fullPath: '/admin/admins/'
-      preLoaderRoute: typeof AdminAuthenticatedAdminsIndexRouteImport
-      parentRoute: typeof AdminAuthenticatedRouteRoute
-    }
-    '/admin/_authenticated/book/': {
-      id: '/admin/_authenticated/book/'
-      path: '/book'
-      fullPath: '/admin/book/'
-      preLoaderRoute: typeof AdminAuthenticatedBookIndexRouteImport
-      parentRoute: typeof AdminAuthenticatedRouteRoute
-    }
-    '/admin/_authenticated/book/$slug': {
-      id: '/admin/_authenticated/book/$slug'
-      path: '/book/$slug'
-      fullPath: '/admin/book/$slug'
-      preLoaderRoute: typeof AdminAuthenticatedBookSlugRouteImport
-      parentRoute: typeof AdminAuthenticatedRouteRoute
-    }
-    '/admin/_authenticated/bookings/': {
-      id: '/admin/_authenticated/bookings/'
-      path: '/bookings'
-      fullPath: '/admin/bookings/'
-      preLoaderRoute: typeof AdminAuthenticatedBookingsIndexRouteImport
-      parentRoute: typeof AdminAuthenticatedRouteRoute
-    }
-    '/admin/_authenticated/email/': {
-      id: '/admin/_authenticated/email/'
-      path: '/email'
-      fullPath: '/admin/email/'
-      preLoaderRoute: typeof AdminAuthenticatedEmailIndexRouteImport
-      parentRoute: typeof AdminAuthenticatedRouteRoute
-    }
-    '/admin/_authenticated/errors/$error': {
-      id: '/admin/_authenticated/errors/$error'
-      path: '/errors/$error'
-      fullPath: '/admin/errors/$error'
-      preLoaderRoute: typeof AdminAuthenticatedErrorsErrorRouteImport
-      parentRoute: typeof AdminAuthenticatedRouteRoute
-    }
-    '/admin/_authenticated/events/': {
-      id: '/admin/_authenticated/events/'
-      path: '/events'
-      fullPath: '/admin/events/'
-      preLoaderRoute: typeof AdminAuthenticatedEventsIndexRouteImport
-      parentRoute: typeof AdminAuthenticatedRouteRoute
-    }
-    '/admin/_authenticated/flow/': {
-      id: '/admin/_authenticated/flow/'
-      path: '/flow'
-      fullPath: '/admin/flow/'
-      preLoaderRoute: typeof AdminAuthenticatedFlowIndexRouteImport
+    '/admin/_authenticated/slip2go/': {
+      id: '/admin/_authenticated/slip2go/'
+      path: '/slip2go'
+      fullPath: '/admin/slip2go/'
+      preLoaderRoute: typeof AdminAuthenticatedSlip2goIndexRouteImport
       parentRoute: typeof AdminAuthenticatedRouteRoute
     }
     '/admin/_authenticated/settings/': {
@@ -578,18 +529,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAuthenticatedSettingsIndexRouteImport
       parentRoute: typeof AdminAuthenticatedSettingsRouteRoute
     }
-    '/admin/_authenticated/settings/account': {
-      id: '/admin/_authenticated/settings/account'
-      path: '/account'
-      fullPath: '/admin/settings/account'
-      preLoaderRoute: typeof AdminAuthenticatedSettingsAccountRouteImport
-      parentRoute: typeof AdminAuthenticatedSettingsRouteRoute
+    '/admin/_authenticated/flow/': {
+      id: '/admin/_authenticated/flow/'
+      path: '/flow'
+      fullPath: '/admin/flow/'
+      preLoaderRoute: typeof AdminAuthenticatedFlowIndexRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
     }
-    '/admin/_authenticated/settings/appearance': {
-      id: '/admin/_authenticated/settings/appearance'
-      path: '/appearance'
-      fullPath: '/admin/settings/appearance'
-      preLoaderRoute: typeof AdminAuthenticatedSettingsAppearanceRouteImport
+    '/admin/_authenticated/events/': {
+      id: '/admin/_authenticated/events/'
+      path: '/events'
+      fullPath: '/admin/events/'
+      preLoaderRoute: typeof AdminAuthenticatedEventsIndexRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
+    }
+    '/admin/_authenticated/email/': {
+      id: '/admin/_authenticated/email/'
+      path: '/email'
+      fullPath: '/admin/email/'
+      preLoaderRoute: typeof AdminAuthenticatedEmailIndexRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
+    }
+    '/admin/_authenticated/bookings/': {
+      id: '/admin/_authenticated/bookings/'
+      path: '/bookings'
+      fullPath: '/admin/bookings/'
+      preLoaderRoute: typeof AdminAuthenticatedBookingsIndexRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
+    }
+    '/admin/_authenticated/book/': {
+      id: '/admin/_authenticated/book/'
+      path: '/book'
+      fullPath: '/admin/book/'
+      preLoaderRoute: typeof AdminAuthenticatedBookIndexRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
+    }
+    '/admin/_authenticated/admins/': {
+      id: '/admin/_authenticated/admins/'
+      path: '/admins'
+      fullPath: '/admin/admins/'
+      preLoaderRoute: typeof AdminAuthenticatedAdminsIndexRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
+    }
+    '/admin/_authenticated/settings/notifications': {
+      id: '/admin/_authenticated/settings/notifications'
+      path: '/notifications'
+      fullPath: '/admin/settings/notifications'
+      preLoaderRoute: typeof AdminAuthenticatedSettingsNotificationsRouteImport
       parentRoute: typeof AdminAuthenticatedSettingsRouteRoute
     }
     '/admin/_authenticated/settings/display': {
@@ -599,18 +585,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAuthenticatedSettingsDisplayRouteImport
       parentRoute: typeof AdminAuthenticatedSettingsRouteRoute
     }
-    '/admin/_authenticated/settings/notifications': {
-      id: '/admin/_authenticated/settings/notifications'
-      path: '/notifications'
-      fullPath: '/admin/settings/notifications'
-      preLoaderRoute: typeof AdminAuthenticatedSettingsNotificationsRouteImport
+    '/admin/_authenticated/settings/appearance': {
+      id: '/admin/_authenticated/settings/appearance'
+      path: '/appearance'
+      fullPath: '/admin/settings/appearance'
+      preLoaderRoute: typeof AdminAuthenticatedSettingsAppearanceRouteImport
       parentRoute: typeof AdminAuthenticatedSettingsRouteRoute
     }
-    '/admin/_authenticated/slip2go/': {
-      id: '/admin/_authenticated/slip2go/'
-      path: '/slip2go'
-      fullPath: '/admin/slip2go/'
-      preLoaderRoute: typeof AdminAuthenticatedSlip2goIndexRouteImport
+    '/admin/_authenticated/settings/account': {
+      id: '/admin/_authenticated/settings/account'
+      path: '/account'
+      fullPath: '/admin/settings/account'
+      preLoaderRoute: typeof AdminAuthenticatedSettingsAccountRouteImport
+      parentRoute: typeof AdminAuthenticatedSettingsRouteRoute
+    }
+    '/admin/_authenticated/errors/$error': {
+      id: '/admin/_authenticated/errors/$error'
+      path: '/errors/$error'
+      fullPath: '/admin/errors/$error'
+      preLoaderRoute: typeof AdminAuthenticatedErrorsErrorRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
+    }
+    '/admin/_authenticated/book/$slug': {
+      id: '/admin/_authenticated/book/$slug'
+      path: '/book/$slug'
+      fullPath: '/admin/book/$slug'
+      preLoaderRoute: typeof AdminAuthenticatedBookSlugRouteImport
       parentRoute: typeof AdminAuthenticatedRouteRoute
     }
     '/admin/_authenticated/events/$eventId/': {

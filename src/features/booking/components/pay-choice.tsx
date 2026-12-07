@@ -1,4 +1,5 @@
 import { CalendarClock } from 'lucide-react'
+import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -9,8 +10,6 @@ import {
   type PaymentSummary,
   plannedAmount,
 } from '../payment'
-
-const baht = (n: number) => n.toLocaleString('th-TH')
 
 /**
  * "ชำระเต็มจำนวน / ชำระไม่เต็มจำนวน" for events with installments: the minimum, what is left and the
@@ -35,9 +34,10 @@ export function PayChoiceBox({
   onTyped: (v: string) => void
   showError?: boolean
 }) {
+  const { t, money, locale } = useI18n()
   if (s.minPercent == null) return null
-  const plan = plannedAmount(choice, typed, s)
-  const due = dueText(dueAt)
+  const plan = plannedAmount(choice, typed, s, t, locale)
+  const due = dueText(dueAt, locale)
   return (
     <div className='grid gap-3 rounded-xl border p-4'>
       <RadioGroup
@@ -53,8 +53,8 @@ export function PayChoiceBox({
           )}
         >
           <RadioGroupItem id={`${id}-full`} value='full' />
-          <span className='flex-1 font-medium'>ชำระเต็มจำนวน</span>
-          <span className='tabular-nums'>{baht(s.remaining)} บาท</span>
+          <span className='flex-1 font-medium'>{t('pc.full')}</span>
+          <span className='tabular-nums'>{money(s.remaining)}</span>
         </label>
         <label
           htmlFor={`${id}-partial`}
@@ -64,13 +64,13 @@ export function PayChoiceBox({
           )}
         >
           <RadioGroupItem id={`${id}-partial`} value='partial' />
-          <span className='flex-1 font-medium'>ชำระไม่เต็มจำนวน</span>
+          <span className='flex-1 font-medium'>{t('pc.partial')}</span>
         </label>
       </RadioGroup>
 
       {choice === 'partial' && (
         <div className='grid gap-1.5'>
-          <Label htmlFor={`${id}-amt`}>ยอดที่จะโอนครั้งนี้ (บาท)</Label>
+          <Label htmlFor={`${id}-amt`}>{t('pc.amount')}</Label>
           <Input
             id={`${id}-amt`}
             type='number'
@@ -86,8 +86,7 @@ export function PayChoiceBox({
           )}
           {!plan.error && plan.belowMin && (
             <p className='text-xs text-amber-700 dark:text-amber-400'>
-              ต่ำกว่ายอดขั้นต่ำ: โต๊ะจะล็อกไว้ชั่วคราวเท่านั้น
-              ต้องโอนเพิ่มให้ถึง {baht(s.minAmount)} บาท ก่อนหมดเวลาล็อก
+              {t('pc.belowMin', { min: money(s.minAmount) })}
             </p>
           )}
         </div>
@@ -95,34 +94,33 @@ export function PayChoiceBox({
 
       <dl className='grid gap-1 rounded-lg bg-muted/50 p-3 text-sm'>
         <div className='flex justify-between font-semibold'>
-          <dt>ชำระขั้นต่ำ {s.minPercent}%</dt>
-          <dd className='tabular-nums'>{baht(s.minAmount)} บาท</dd>
+          <dt>{t('pc.min', { p: s.minPercent })}</dt>
+          <dd className='tabular-nums'>{money(s.minAmount)}</dd>
         </div>
         {s.paid > 0 && (
           <div className='flex justify-between text-muted-foreground'>
-            <dt>ชำระแล้ว</dt>
-            <dd className='tabular-nums'>{baht(s.paid)} บาท</dd>
+            <dt>{t('pc.paid')}</dt>
+            <dd className='tabular-nums'>{money(s.paid)}</dd>
           </div>
         )}
         <div className='flex justify-between text-muted-foreground'>
           <dt>
             {choice === 'partial' && !plan.error && plan.amount > 0
-              ? 'คงเหลือหลังโอนครั้งนี้'
-              : 'คงเหลือที่ต้องชำระ'}
+              ? t('pc.leftAfter')
+              : t('pc.left')}
           </dt>
           <dd className='tabular-nums'>
-            {baht(
+            {money(
               choice === 'partial' && !plan.error && plan.amount > 0
                 ? Math.max(0, s.remaining - plan.amount)
                 : s.remaining
-            )}{' '}
-            บาท
+            )}
           </dd>
         </div>
         {due && (
           <div className='flex items-center justify-between gap-2 pt-1 font-medium text-amber-700 dark:text-amber-400'>
             <dt className='flex items-center gap-1.5'>
-              <CalendarClock className='size-4' /> ชำระครบภายใน
+              <CalendarClock className='size-4' /> {t('pc.due')}
             </dt>
             <dd>{due}</dd>
           </div>

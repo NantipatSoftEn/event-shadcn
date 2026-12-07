@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react'
+import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import type { Zone } from '@/features/events/data/types'
 
@@ -16,10 +17,11 @@ type Props = {
 
 /** Zone filter: one card per zone with price and how many tables are left. */
 export function ZoneCards({ stats, active, onChange }: Props) {
+  const { t, num } = useI18n()
   return (
     <div
       role='radiogroup'
-      aria-label='เลือกโซน'
+      aria-label={t('book.pickZone')}
       className='-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 xl:grid-cols-5'
     >
       {stats.map(({ zone, total, available }) => {
@@ -55,13 +57,13 @@ export function ZoneCards({ stats, active, onChange }: Props) {
               ) : (
                 soldOut && (
                   <span className='rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground'>
-                    เต็มแล้ว
+                    {t('zone.soldOut')}
                   </span>
                 )
               )}
             </div>
             <div className='mt-1 text-sm text-muted-foreground tabular-nums'>
-              ฿{zone.price.toLocaleString('th-TH')} / โต๊ะ
+              {t('zone.perTable', { price: num(zone.price) })}
             </div>
             <div className='mt-3 flex items-baseline gap-1.5'>
               <span
@@ -73,7 +75,7 @@ export function ZoneCards({ stats, active, onChange }: Props) {
                 {available}
               </span>
               <span className='text-sm text-muted-foreground'>
-                ว่าง จาก {total}
+                {t('zone.leftOf', { total })}
               </span>
             </div>
             <div className='mt-3 h-1.5 overflow-hidden rounded-full bg-muted'>

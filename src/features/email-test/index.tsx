@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { format } from 'date-fns'
 import {
   Info,
+  Languages,
   Loader2,
   MailWarning,
   Monitor,
@@ -13,6 +14,7 @@ import {
   TriangleAlert,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { LOCALE_NAME_TH, LOCALE_SHORT, LOCALES } from '@/lib/i18n/locales'
 import { cn } from '@/lib/utils'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -49,6 +51,7 @@ import type { BookingStatus } from '@/features/events/data/types'
 import {
   defaultTemplates,
   type EmailLog,
+  type EmailLang,
   type EmailTemplateId,
   useBookingOptions,
   useEmailPreview,
@@ -64,6 +67,7 @@ const verified = (s?: string) => s === 'verified'
 export function EmailTest() {
   const [bookingId, setBookingId] = useState<string | null>(null)
   const [template, setTemplate] = useState<EmailTemplateId>('mayucard7')
+  const [lang, setLang] = useState<EmailLang>('booking')
   return (
     <AdminPage
       title='ทดสอบอีเมล'
@@ -77,9 +81,16 @@ export function EmailTest() {
           onBooking={setBookingId}
           template={template}
           onTemplate={setTemplate}
+          lang={lang}
+          onLang={setLang}
         />
       </div>
-      <PreviewCard bookingId={bookingId} template={template} />
+      <PreviewCard
+        bookingId={bookingId}
+        template={template}
+        lang={lang}
+        onLang={setLang}
+      />
       <LogsCard />
     </AdminPage>
   )
@@ -281,23 +292,68 @@ function TemplatePicker({
   )
 }
 
+const LANG_OPTIONS: { value: EmailLang; label: string; title: string }[] = [
+  {
+    value: 'booking',
+    label: 'ตามการจอง',
+    title: 'ใช้ภาษาที่ลูกค้าเลือกตอนจอง (เหมือนอีเมลจริง)',
+  },
+  ...LOCALES.map((l) => ({
+    value: l,
+    label: LOCALE_SHORT[l],
+    title: `ภาษา${LOCALE_NAME_TH[l]}`,
+  })),
+]
+
+/** ตามการจอง / TH / EN / 繁中: which language's template to preview and test-send. */
+function LangPicker({
+  value,
+  onChange,
+}: {
+  value: EmailLang
+  onChange: (l: EmailLang) => void
+}) {
+  return (
+    <div className='flex flex-wrap gap-1' role='group' aria-label='ภาษาอีเมล'>
+      {LANG_OPTIONS.map((o) => (
+        <Button
+          key={o.value}
+          type='button'
+          size='sm'
+          title={o.title}
+          variant={value === o.value ? 'default' : 'outline'}
+          aria-pressed={value === o.value}
+          onClick={() => onChange(o.value)}
+        >
+          {o.value !== 'booking' && <Languages />}
+          {o.label}
+        </Button>
+      ))}
+    </div>
+  )
+}
+
 function TestSendCard({
   bookingId,
   onBooking,
   template,
   onTemplate,
+  lang,
+  onLang,
 }: {
   bookingId: string | null
   onBooking: (id: string) => void
   template: EmailTemplateId
   onTemplate: (id: EmailTemplateId) => void
+  lang: EmailLang
+  onLang: (l: EmailLang) => void
 }) {
   const { user } = useSession()
   const [to, setTo] = useState<string | null>(null)
   const address = to ?? user?.email ?? ''
   const send = useTestEmail()
   // shares the cache with PreviewCard, so no extra request
-  const preview = useEmailPreview(bookingId, template)
+  const preview = useEmailPreview(bookingId, template, lang)
   const missing = preview.data?.missing ?? []
 
   const submit = (e: React.FormEvent) => {
@@ -305,7 +361,7 @@ function TestSendCard({
     if (!bookingId) return toast.error('เลือกการจองก่อน')
     if (!address.trim()) return toast.error('ใส่อีเมลปลายทาง')
     send.mutate(
-      { bookingId, to: address.trim(), template },
+      { bookingId, to: address.trim(), template, lang },
       {
         onSuccess: (r) =>
           r.ok
@@ -333,6 +389,15 @@ function TestSendCard({
             <p className='flex items-start gap-1.5 text-xs text-muted-foreground'>
               <Info className='mt-0.5 size-3.5 shrink-0' />
               อีเมลจริงที่ส่งถึงลูกค้ายังใช้แบบเดิม จนกว่าจะสั่งเปลี่ยน
+            </p>
+          </div>
+          <div className='grid gap-2'>
+            <Label>ภาษาอีเมล</Label>
+            <LangPicker value={lang} onChange={onLang} />
+            <p className='flex items-start gap-1.5 text-xs text-muted-foreground'>
+              <Info className='mt-0.5 size-3.5 shrink-0' />
+              อีเมลจริงส่งเป็นภาษาที่ลูกค้าเลือกตอนจอง
+              เปลี่ยนได้ในหน้ารายละเอียดการจอง
             </p>
           </div>
           <div className='grid gap-2'>
@@ -379,11 +444,15 @@ const previewWidths = {
 function PreviewCard({
   bookingId,
   template,
+  lang,
+  onLang,
 }: {
   bookingId: string | null
   template: EmailTemplateId
+  lang: EmailLang
+  onLang: (l: EmailLang) => void
 }) {
-  const { data, isFetching, error } = useEmailPreview(bookingId, template)
+  const { data, isFetching, error } = useEmailPreview(bookingId, template, lang)
   const [width, setWidth] = useState<keyof typeof previewWidths>('mobile')
   return (
     <Card>
@@ -393,6 +462,7 @@ function PreviewCard({
           {!bookingId && (
             <CardDescription>เลือกการจองเพื่อดูตัวอย่าง</CardDescription>
           )}
+          <LangPicker value={lang} onChange={onLang} />
         </div>
         <div className='flex gap-1' role='group' aria-label='ความกว้างตัวอย่าง'>
           {(Object.keys(previewWidths) as (keyof typeof previewWidths)[]).map(
@@ -419,6 +489,11 @@ function PreviewCard({
       <CardContent className='grid gap-3'>
         {data && !isFetching && (
           <div className='rounded-md border bg-muted/40 px-3 py-2 text-sm'>
+            {data.lang && (
+              <span className='me-2 inline-flex rounded border px-1.5 text-xs font-semibold'>
+                {LOCALE_SHORT[data.lang]}
+              </span>
+            )}
             <span className='text-muted-foreground'>หัวเรื่อง: </span>
             <span className='font-medium break-words'>{data.subject}</span>
           </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ImageUp, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useI18n } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
 import { type SlipCheck, friendlyError, useSubmitSlip } from '../api'
 import { DevSlipToggle } from '../dev-slip'
@@ -34,6 +35,7 @@ export function SlipForm({
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const submit = useSubmitSlip()
+  const { t, money, locale, server } = useI18n()
   const [failure, setFailure] = useState<string | null>(initialFailure ?? null)
 
   useEffect(
@@ -43,22 +45,21 @@ export function SlipForm({
     [preview]
   )
 
-  const plan = plannedAmount(choice, typed, summary)
+  const plan = plannedAmount(choice, typed, summary, t, locale)
 
   const send = (e: React.FormEvent) => {
     e.preventDefault()
     setTried(true)
     if (plan.error) return toast.error(plan.error)
-    if (!file) return toast.error('กรุณาแนบรูปสลิป')
-    if (file.size > 8 * 1024 * 1024) return toast.error('รูปใหญ่เกิน 8MB')
+    if (!file) return toast.error(t('sf.needSlip'))
+    if (file.size > 8 * 1024 * 1024) return toast.error(t('sf.tooBig'))
     submit.mutate(
       { token, folder: bookingNo, file, amount: plan.amount || null },
       {
         onSuccess: (check) => {
+          const msg = server(check.message)
           if (check.cancelled) {
-            toast.error(
-              `${check.message} ส่งสลิปไม่ผ่านครบ 3 ครั้ง การจองถูกยกเลิกแล้ว`
-            )
+            toast.error(t('sf.cancelled', { msg }))
             onDone(check)
             return
           }
@@ -66,26 +67,26 @@ export function SlipForm({
             setFailure(
               check.attempts_left != null &&
                 check.payment?.status === 'pending_payment'
-                ? `${check.message} (ส่งได้อีก ${check.attempts_left} ครั้ง)`
-                : check.message
+                ? t('pr.attemptsLeft', { msg, n: check.attempts_left })
+                : msg
             )
             setFile(null)
             setPreview(null)
             onDone(check)
             return
           }
-          if (check.confirmed) toast.success('ชำระครบแล้ว ยืนยันการจองแล้ว')
-          else if (check.counted) toast.success('ตรวจสลิปผ่าน บันทึกยอดแล้ว')
+          if (check.confirmed) toast.success(t('sf.confirmed'))
+          else if (check.counted) toast.success(t('sf.counted'))
           else if (check.result === 'failed')
-            toast.error(`${check.message} ผู้จัดจะตรวจอีกครั้ง`)
-          else toast.success('ส่งสลิปแล้ว รอผู้จัดตรวจสอบ')
+            toast.error(t('sf.failed', { msg }))
+          else toast.success(t('sf.sent'))
           setFile(null)
           setPreview(null)
           setTyped('')
           setTried(false)
           onDone(check)
         },
-        onError: (err) => toast.error(friendlyError(err.message)),
+        onError: (err) => toast.error(friendlyError(err.message, locale)),
       }
     )
   }
@@ -97,11 +98,9 @@ export function SlipForm({
           role='alert'
           className='rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive'
         >
-          <div className='font-semibold'>สลิปไม่ผ่านการตรวจ</div>
+          <div className='font-semibold'>{t('sf.rejectedTitle')}</div>
           <div>{failure}</div>
-          <div className='mt-1 text-xs'>
-            เลือกรูปสลิปที่ถูกต้องแล้วส่งใหม่ได้เลย
-          </div>
+          <div className='mt-1 text-xs'>{t('sf.retryHint')}</div>
         </div>
       )}
       <PayChoiceBox
@@ -116,9 +115,9 @@ export function SlipForm({
       />
       {summary.minPercent == null && (
         <div className='flex items-baseline justify-between rounded-lg bg-muted/50 px-3 py-2 text-sm'>
-          <span>ยอดที่ต้องโอน</span>
+          <span>{t('bank.payDue')}</span>
           <span className='text-lg font-bold tabular-nums'>
-            {summary.remaining.toLocaleString('th-TH')} บาท
+            {money(summary.remaining)}
           </span>
         </div>
       )}
@@ -129,13 +128,13 @@ export function SlipForm({
         {preview ? (
           <img
             src={preview}
-            alt='ตัวอย่างสลิป'
+            alt={t('sf.previewAlt')}
             className='max-h-56 rounded object-contain'
           />
         ) : (
           <>
             <ImageUp className='size-6' />
-            แตะเพื่อเลือกรูปสลิป
+            {t('sf.tapPick')}
           </>
         )}
       </label>
@@ -155,7 +154,7 @@ export function SlipForm({
       <DevSlipToggle />
       <Button type='submit' size='lg' disabled={submit.isPending}>
         {submit.isPending && <Loader2 className='animate-spin' />}
-        ส่งสลิป
+        {t('sf.send')}
       </Button>
     </form>
   )

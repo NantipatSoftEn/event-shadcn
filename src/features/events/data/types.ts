@@ -180,6 +180,8 @@ export type Booking = {
   confirmation_email_id: string | null
   /** "booking received, waiting for payment" email */
   received_email_sent_at: string | null
+  /** language of the customer's emails: th, en or zh-Hant (missing before 2026-12-08 = th) */
+  locale?: string | null
   /** money counted so far (ledger total) */
   paid_amount: number
   /** first reached partially_paid or confirmed */

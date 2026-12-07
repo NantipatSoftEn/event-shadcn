@@ -19,6 +19,7 @@ import { type EmailBooking, renderConfirmation } from './template.ts'
 import { M7, missingM7, renderMayucard7 } from './mayucard7.ts'
 import { renderPartial } from './partial.ts'
 import { renderReceived } from './received.ts'
+import { type Lang, toLang } from './i18n.ts'
 
 const DOMAIN = 'event.impiko.com'
 const DAILY_LIMIT = 100
@@ -30,10 +31,13 @@ type TemplateId = 'default' | 'mayucard7'
 const templateOf = (t: unknown): TemplateId => (t === 'default' ? 'default' : 'mayucard7')
 
 /** MAYUCARD 7 is the main template (Army 2026-12-05); preview/test can still pick 'default'. */
-function render(b: EmailBooking, t: TemplateId) {
+function render(b: EmailBooking, t: TemplateId, lang: Lang) {
   if (t === 'mayucard7')
-    return { ...renderMayucard7(b, QR_URL, LOGO_URL), missing: missingM7(b) }
-  return { ...renderConfirmation(b), missing: [] as string[] }
+    return {
+      ...renderMayucard7(b, QR_URL, LOGO_URL, lang),
+      missing: missingM7(b),
+    }
+  return { ...renderConfirmation(b, lang), missing: [] as string[] }
 }
 
 const cors = {
@@ -94,6 +98,8 @@ type BookingRow = {
   confirmed_at: string | null
   confirmation_email_sent_at: string | null
   received_email_sent_at: string | null
+  /** th / en / zh-Hant: the language the customer booked in (column added 2026-12-08) */
+  locale: string | null
   event:
     | (NonNullable<EmailBooking['event']> & {
         installment_min_percent: number | null
@@ -112,7 +118,7 @@ async function loadBooking(id: string): Promise<BookingRow | null> {
     .select(
       'id, booking_no, customer_name, shop_name, email, total_amount, subtotal_amount, discount_amount, ' +
         'is_free, power_fee, needs_power, status, paid_amount, pay_token, expires_at, confirmed_at, ' +
-        'confirmation_email_sent_at, received_email_sent_at, ' +
+        'confirmation_email_sent_at, received_email_sent_at, locale, ' +
         'event:events(name, venue, starts_at, ends_at, contact_email, contact_line, installment_min_percent, installment_due_at), ' +
         'booking_tables(price, table:tables(code, zone:zones(name)))'
     )
@@ -240,9 +246,12 @@ async function deliver(opts: {
 /** Send the confirmation (or a resend) and record the outcome on the booking. */
 async function sendForBooking(b: BookingRow, kind: 'confirmation' | 'resend') {
   // MAYUCARD 7 is the main template; fall back to the plain one only if required fields are missing.
+  const lang = toLang(b.locale)
   const eb = toEmailBooking(b)
-  const m7 = render(eb, 'mayucard7')
-  const { missing: _missing, ...mail } = m7.missing.length ? render(eb, 'default') : m7
+  const m7 = render(eb, 'mayucard7', lang)
+  const { missing: _missing, ...mail } = m7.missing.length
+    ? render(eb, 'default', lang)
+    : m7
   const r = await deliver({
     bookingId: b.id,
     kind,
@@ -299,7 +308,7 @@ async function sendPartial(b: BookingRow, paymentId: string | null) {
     due_at: b.event?.installment_due_at ?? null,
     event_name: b.event?.name ?? null,
     pay_url: site ? `${site}/pay/${b.pay_token}` : null,
-  })
+  }, toLang(b.locale))
   return deliver({
     bookingId: b.id,
     kind: 'partial',
@@ -323,7 +332,7 @@ async function sendReceived(b: BookingRow) {
     event_name: b.event?.name ?? null,
     tables: toEmailBooking(b).tables.map((t) => t.code),
     pay_url: site ? `${site}/pay/${b.pay_token}` : null,
-  })
+  }, toLang(b.locale))
   const r = await deliver({
     bookingId: b.id,
     kind: 'received',
@@ -407,6 +416,7 @@ async function status() {
       { id: 'mayucard7', label: 'MAYUCARD 7 (ใช้กับอีเมลจริง)' },
       { id: 'default', label: 'แบบเดิม' },
     ],
+    langs: ['th', 'en', 'zh-Hant'],
     qr_url: QR_URL,
     logo_url: LOGO_URL,
   }
@@ -425,6 +435,8 @@ Deno.serve(async (req) => {
     kind?: string
     to?: string
     template?: string
+    /** preview / test: th, en or zh-Hant; default = the booking's own language */
+    lang?: string
   }
 
   // ---- database trigger
@@ -475,13 +487,14 @@ Deno.serve(async (req) => {
     if (!b) return json({ error: 'ไม่พบการจองนี้' }, 404)
 
     const template = templateOf(body.template)
+    const lang = toLang(body.lang ?? b.locale)
     if (body.action === 'preview')
-      return json({ template, ...render(toEmailBooking(b), template) })
+      return json({ template, lang, ...render(toEmailBooking(b), template, lang) })
 
     if (body.action === 'test') {
       const to = body.to?.trim() ?? ''
       if (!isEmail(to)) return json({ error: 'อีเมลปลายทางไม่ถูกต้อง' }, 400)
-      const { missing, ...mail } = render(toEmailBooking(b), template)
+      const { missing, ...mail } = render(toEmailBooking(b), template, lang)
       if (missing.length)
         return json({ error: `ข้อมูลไม่ครบ: ${missing.join(', ')}` }, 400)
       const r = await deliver({

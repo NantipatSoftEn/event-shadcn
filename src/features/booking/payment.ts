@@ -2,8 +2,8 @@
 // The database applies the same rules in public.payment_next_status / installment_min_amount
 // (supabase/migrations/20261206010000_installment_payments.sql, payment_next_status redefined in
 // 20261206040000_no_slip_booking.sql): keep the two in step.
-import { format } from 'date-fns'
-import { th } from 'date-fns/locale'
+import { type Locale } from '@/lib/i18n/locales'
+import { formatDateIn, moneyIn, type T, tTh } from '@/lib/i18n/translate'
 import type { BookingStatus } from '@/features/events/data/types'
 
 const ACTIVE: BookingStatus[] = [
@@ -130,22 +130,25 @@ export type PayChoice = 'full' | 'partial'
 
 /**
  * What the customer means to transfer now. Full: everything still owed. Partial: the typed amount,
- * which must be a positive number no larger than what is owed. Returns an error in Thai when not.
+ * which must be a positive number no larger than what is owed. Returns an error (Thai unless
+ * another language's t is given) when not.
  */
 export function plannedAmount(
   choice: PayChoice,
   typed: string,
-  s: PaymentSummary
+  s: PaymentSummary,
+  t: T = tTh,
+  locale: Locale = 'th'
 ): { amount: number; error: string | null; belowMin: boolean } {
   if (choice === 'full')
     return { amount: s.remaining, error: null, belowMin: false }
   const n = Number(typed.replace(/,/g, ''))
   if (!typed.trim() || !Number.isFinite(n) || n <= 0)
-    return { amount: 0, error: 'กรอกยอดที่จะโอน', belowMin: false }
+    return { amount: 0, error: t('pay.err.enter'), belowMin: false }
   if (n > s.remaining)
     return {
       amount: n,
-      error: `ยอดเกินที่ต้องชำระ (คงเหลือ ${s.remaining.toLocaleString('th-TH')} บาท)`,
+      error: t('pay.err.over', { amount: moneyIn(locale, s.remaining) }),
       belowMin: false,
     }
   return { amount: n, error: null, belowMin: n < s.shortOfMin }
@@ -154,6 +157,8 @@ export function plannedAmount(
 export const payLink = (origin: string, token: string) =>
   `${origin.replace(/\/+$/, '')}/pay/${token}`
 
-/** "15 ธ.ค. 2569 18:00 น." for due dates and hold times. */
-export const dueText = (iso: string | null | undefined) =>
-  iso ? `${format(new Date(iso), 'd MMM yyyy HH:mm', { locale: th })} น.` : null
+/** "15 ธ.ค. 2026 18:00 น." for due dates and hold times (Thai unless a locale is given). */
+export const dueText = (
+  iso: string | null | undefined,
+  locale: Locale = 'th'
+) => (iso ? formatDateIn(locale, iso, 'dateTime') : null)

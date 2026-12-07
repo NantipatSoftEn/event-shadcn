@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { format } from 'date-fns'
+import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { agoText } from '../last-updated'
 
@@ -27,6 +28,7 @@ export function LastUpdated({
   className?: string
 }) {
   const now = useTick(1000)
+  const { t } = useI18n()
   // flash briefly each time new data arrives
   const [flash, setFlash] = useState(false)
   const first = useRef(true)
@@ -71,16 +73,16 @@ export function LastUpdated({
             : 'text-amber-600 dark:text-amber-400'
         )}
       >
-        {connected ? 'เรียลไทม์' : 'กำลังเชื่อมต่อ…'}
+        {connected ? t('live.realtime') : t('live.connecting')}
       </span>
       <span>
-        อัปเดตล่าสุด{' '}
+        {t('live.updated')}{' '}
         <time
           dateTime={new Date(at).toISOString()}
           title={format(at, 'HH:mm:ss')}
           className='font-medium text-foreground'
         >
-          {agoText(at, now)}
+          {agoText(at, now, t)}
         </time>
       </span>
     </div>
