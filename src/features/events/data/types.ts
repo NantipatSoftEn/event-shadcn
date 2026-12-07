@@ -30,6 +30,10 @@ export type McEvent = {
   countdown_at: string | null
   /** text above the countdown, e.g. "ปิดรับจองใน"; null = default */
   countdown_label: string | null
+  /** yellow alert banner on the booking page: first line = heading, rest = details */
+  alert_text: string | null
+  /** show the alert banner (text is kept while off) */
+  alert_enabled: boolean
   /** event logo shown on the booking page; null = none */
   logo_url: string | null
   /** up to 5 venue photos shown on the booking page, in order */

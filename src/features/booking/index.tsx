@@ -23,6 +23,7 @@ import { BookingHeader } from './components/booking-header'
 import { BookingPlan, PlanLegend } from './components/booking-plan'
 import { Cart } from './components/cart'
 import { CheckoutDialog } from './components/checkout-dialog'
+import { EventAlertBanner } from './components/event-alert-banner'
 import { LastUpdated } from './components/last-updated'
 import { LiveCountdown } from './components/live-countdown'
 import { VenueGallery } from './components/venue-gallery'
@@ -135,43 +136,48 @@ function BookingView({
           className='pointer-events-none absolute inset-0 -z-10 size-full object-contain opacity-15 select-none dark:opacity-25'
         />
         <div className='flex flex-wrap items-end justify-between gap-4'>
-          <div className='flex items-center gap-4'>
-            {event.logo_url && (
-              <img
-                src={event.logo_url}
-                alt={`โลโก้ ${event.name}`}
-                className='size-20 shrink-0 rounded-xl border bg-background object-contain p-1 shadow-sm sm:size-24'
-              />
+          <div className='flex min-w-0 flex-1 basis-full flex-col gap-5 sm:basis-auto'>
+            {event.alert_enabled && event.alert_text?.trim() && (
+              <EventAlertBanner text={event.alert_text} />
             )}
-            <div>
-              <p className='text-sm font-medium tracking-widest text-muted-foreground uppercase'>
-                {staff
-                  ? 'จองโต๊ะให้ลูกค้า'
-                  : canBook
-                    ? 'จองโต๊ะขายการ์ด'
-                    : 'ผังร้านค้า'}
-              </p>
-              <h1 className='mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl'>
-                {event.name}
-              </h1>
-              <div className='mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground'>
-                {event.starts_at && (
-                  <span className='flex items-center gap-1.5'>
-                    <CalendarDays className='size-4' />
-                    {format(
-                      new Date(event.starts_at),
-                      'EEEE d MMMM yyyy · HH:mm',
-                      {
-                        locale: th,
-                      }
-                    )}
-                  </span>
-                )}
-                {event.venue && (
-                  <span className='flex items-center gap-1.5'>
-                    <MapPin className='size-4' /> {event.venue}
-                  </span>
-                )}
+            <div className='flex items-center gap-4'>
+              {event.logo_url && (
+                <img
+                  src={event.logo_url}
+                  alt={`โลโก้ ${event.name}`}
+                  className='size-20 shrink-0 rounded-xl border bg-background object-contain p-1 shadow-sm sm:size-24'
+                />
+              )}
+              <div>
+                <p className='text-sm font-medium tracking-widest text-muted-foreground uppercase'>
+                  {staff
+                    ? 'จองโต๊ะให้ลูกค้า'
+                    : canBook
+                      ? 'จองโต๊ะขายการ์ด'
+                      : 'ผังร้านค้า'}
+                </p>
+                <h1 className='mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl'>
+                  {event.name}
+                </h1>
+                <div className='mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground'>
+                  {event.starts_at && (
+                    <span className='flex items-center gap-1.5'>
+                      <CalendarDays className='size-4' />
+                      {format(
+                        new Date(event.starts_at),
+                        'EEEE d MMMM yyyy · HH:mm',
+                        {
+                          locale: th,
+                        }
+                      )}
+                    </span>
+                  )}
+                  {event.venue && (
+                    <span className='flex items-center gap-1.5'>
+                      <MapPin className='size-4' /> {event.venue}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
           </div>
