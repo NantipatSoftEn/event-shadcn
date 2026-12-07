@@ -22,22 +22,19 @@ export function EventAlertBanner({
     <div
       role='alert'
       className={cn(
-        'flex items-start gap-3 rounded-xl border-2 border-amber-500 bg-amber-300 px-4 py-3 text-neutral-950 shadow-sm sm:px-5 sm:py-4',
+        'flex max-w-3xl items-start gap-2.5 rounded-xl border-2 border-amber-500 bg-amber-300 px-3.5 py-2.5 text-neutral-950 shadow-sm',
         className
       )}
     >
-      <AlertTriangle
-        className='mt-0.5 size-6 shrink-0 sm:size-7'
-        strokeWidth={2.5}
-      />
+      <AlertTriangle className='mt-0.5 size-5 shrink-0' strokeWidth={2.5} />
       <div className='min-w-0'>
-        <p className='text-lg leading-snug font-extrabold break-words sm:text-2xl'>
+        <p className='text-base leading-snug font-extrabold break-words sm:text-lg'>
           {heading}
         </p>
         {details.map((d, i) => (
           <p
             key={i}
-            className='mt-1 text-sm leading-snug font-semibold break-words sm:text-base'
+            className='mt-0.5 text-xs leading-snug font-semibold break-words sm:text-sm'
           >
             {d}
           </p>
