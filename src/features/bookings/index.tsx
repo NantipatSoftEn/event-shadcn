@@ -38,13 +38,13 @@ import { canChangeTables } from './can-change'
 import { BookingSheet } from './components/booking-sheet'
 import { ChangeTablesDialog } from './components/change-tables-dialog'
 import { MoneyBadges } from './components/payment-ledger'
+import { confirmedBy } from './confirmed-by'
 import {
   matchesMoneyFilter,
   type MoneyFilter,
   moneyFilterLabel,
   moneyOf,
 } from './payment-flags'
-import { approvedBySlip2Go, SLIP2GO_LABEL } from './slip2go'
 
 const route = getRouteApi('/admin/_authenticated/bookings/')
 
@@ -191,6 +191,7 @@ export function Bookings() {
             {rows.map((b) => {
               const slip = b.payment_slips[0]
               const m = moneyOf(b)
+              const confirmer = confirmedBy(b)
               const pendingSlip = b.payment_slips.some(
                 (x) => x.status === 'pending'
               )
@@ -259,9 +260,16 @@ export function Bookings() {
                       status={b.status}
                       label={bookingStatusLabel[b.status]}
                     />
-                    {b.status === 'confirmed' && approvedBySlip2Go(slip) && (
-                      <div className='mt-1 text-xs text-emerald-700 dark:text-emerald-400'>
-                        {SLIP2GO_LABEL}
+                    {confirmer && (
+                      <div
+                        className={
+                          confirmer.auto
+                            ? 'mt-1 max-w-40 truncate text-xs text-emerald-700 dark:text-emerald-400'
+                            : 'mt-1 max-w-40 truncate text-xs text-sky-700 dark:text-sky-400'
+                        }
+                        title={confirmer.label}
+                      >
+                        {confirmer.short}
                       </div>
                     )}
                     {m.unpaidDays != null && (

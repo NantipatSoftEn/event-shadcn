@@ -1,10 +1,12 @@
 import { nextStatus } from '@/features/booking/payment'
 import { baht, paymentKindLabel } from '@/features/events/data/constants'
 import type {
+  Booking,
   BookingPayment,
   BookingStatus,
   BookingWithDetails,
 } from '@/features/events/data/types'
+import { confirmedBy } from './confirmed-by'
 
 /**
  * One thing that happened to a booking. `to` is set when it moved the booking
@@ -44,6 +46,8 @@ type JourneyBooking = Pick<
 > & {
   updated_at?: string | null
   received_email_sent_at?: string | null
+  confirmed_via?: Booking['confirmed_via']
+  confirmed_by_email?: string | null
 }
 
 const ts = (s: string) => new Date(s).getTime()
@@ -244,6 +248,21 @@ export function buildJourney(b: JourneyBooking): Journey {
     }
     if (prev) moves.push({ from: prev, to: e.to })
     path.push(e.to)
+  }
+
+  // say who / what confirmed it on the step that reached confirmed (the last one)
+  const who =
+    b.confirmed_via !== undefined
+      ? confirmedBy({
+          status: b.status,
+          confirmed_via: b.confirmed_via,
+          confirmed_by_email: b.confirmed_by_email ?? null,
+        })
+      : null
+  if (who) {
+    const step = [...events].reverse().find((e) => e.to === 'confirmed')
+    if (step)
+      step.detail = step.detail ? `${step.detail} · ${who.label}` : who.label
   }
   return { events, path, moves }
 }

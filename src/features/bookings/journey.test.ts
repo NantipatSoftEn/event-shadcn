@@ -186,3 +186,34 @@ describe('buildJourney', () => {
     expect(j.path).toEqual(['pending_payment', 'confirmed', 'partially_paid'])
   })
 })
+
+describe('buildJourney: who confirmed', () => {
+  it('adds the admin to the confirmed step', () => {
+    const j = buildJourney(
+      booking({
+        status: 'confirmed',
+        confirmed_at: t(5),
+        is_free: true,
+        total_amount: 0,
+        confirmed_via: 'admin',
+        confirmed_by_email: 'army@example.com',
+      })
+    )
+    const step = j.events.find((e) => e.to === 'confirmed')
+    expect(step?.detail).toContain('ยืนยันโดย army@example.com')
+  })
+
+  it('marks an automatic confirmation', () => {
+    const j = buildJourney(
+      booking({
+        status: 'confirmed',
+        confirmed_at: t(5),
+        total_amount: 0,
+        confirmed_via: 'free',
+        confirmed_by_email: null,
+      })
+    )
+    const step = j.events.find((e) => e.to === 'confirmed')
+    expect(step?.detail).toContain('อัตโนมัติ')
+  })
+})
