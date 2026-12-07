@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -19,7 +20,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { EventAlertBanner } from '@/features/booking/components/event-alert-banner'
 import { useSaveEvent } from '../data/api'
 import {
   DEFAULT_COUNTDOWN_LABEL,
@@ -93,6 +96,8 @@ function EventForm({
     installment_due_at: toLocal(event?.installment_due_at),
     countdown_at: toLocal(event?.countdown_at),
     countdown_label: event?.countdown_label ?? '',
+    alert_text: event?.alert_text ?? '',
+    alert_enabled: event?.alert_enabled ?? false,
     logo_url: event?.logo_url ?? '',
     venue_photos: event?.venue_photos ?? [],
     categories: (
@@ -117,6 +122,9 @@ function EventForm({
     const minPct = Math.round(Number(f.installment_min_percent))
     if (f.installments && !(minPct >= 1 && minPct <= 100))
       return toast.error('ขั้นต่ำต้องอยู่ระหว่าง 1–100%')
+    const alertText = f.alert_text.trim()
+    if (f.alert_enabled && !alertText)
+      return toast.error('ใส่ข้อความแจ้งเตือนก่อน หรือปิดสวิตช์')
     save.mutate(
       {
         id: event?.id,
@@ -140,6 +148,8 @@ function EventForm({
           : null,
         countdown_at: fromLocal(f.countdown_at),
         countdown_label: f.countdown_label.trim() || null,
+        alert_text: alertText || null,
+        alert_enabled: f.alert_enabled,
         logo_url: f.logo_url || null,
         venue_photos: f.venue_photos,
         product_categories: f.categories
@@ -247,6 +257,43 @@ function EventForm({
         onVenuePhotosChange={(v) => set('venue_photos', v)}
         onBusyChange={setUploading}
       />
+      <div className='grid gap-3 rounded-lg border border-amber-300 bg-amber-50/60 p-3 dark:border-amber-500/40 dark:bg-amber-500/5'>
+        <div className='flex items-start justify-between gap-3'>
+          <div>
+            <p className='flex items-center gap-2 text-sm font-medium'>
+              <AlertTriangle className='size-4 text-amber-500' />
+              แถบแจ้งเตือนบนหัวงาน
+            </p>
+            <p className='text-xs text-muted-foreground'>
+              แถบสีเหลืองตัวใหญ่ด้านบนหน้าจอง · บรรทัดแรก = หัวข้อตัวใหญ่
+              บรรทัดถัดไป = รายละเอียด
+            </p>
+          </div>
+          <Switch
+            id='ev-alert-on'
+            aria-label='แสดงแถบแจ้งเตือน'
+            checked={f.alert_enabled}
+            onCheckedChange={(v) => set('alert_enabled', v)}
+          />
+        </div>
+        <Textarea
+          id='ev-alert-text'
+          rows={3}
+          placeholder={
+            'งดรับจองโต๊ะโซน A ชั่วคราว\nติดต่อสอบถามทาง LINE @mayucard'
+          }
+          value={f.alert_text}
+          onChange={(e) => set('alert_text', e.target.value)}
+        />
+        {f.alert_text.trim() && (
+          <EventAlertBanner text={f.alert_text} className='w-full' />
+        )}
+        {f.alert_text.trim() && !f.alert_enabled && (
+          <p className='text-xs text-muted-foreground'>
+            สวิตช์ปิดอยู่ ลูกค้ายังไม่เห็นแถบนี้
+          </p>
+        )}
+      </div>
       <div className='grid gap-3 rounded-lg border p-3'>
         <div>
           <p className='flex items-center gap-2 text-sm font-medium'>
