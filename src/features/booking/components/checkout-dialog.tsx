@@ -32,6 +32,7 @@ import {
 } from '../api'
 import { DEV_MODE, devFill } from '../dev-fill'
 import { DevSlipToggle } from '../dev-slip'
+import { checkLogo, LOGO_MIN } from '../logo-check'
 import { type PayChoice, plannedAmount, summarize } from '../payment'
 import { PayChoiceBox } from './pay-choice'
 import { PaymentResult } from './payment-result'
@@ -49,21 +50,6 @@ type Props = {
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_BYTES = 8 * 1024 * 1024
-const LOGO_MIN = 500
-
-/** Logos show on the table in the plan: big enough, and not a long banner. */
-async function checkLogo(f: File) {
-  const bmp = await createImageBitmap(f).catch(() => null)
-  if (!bmp) return 'เปิดรูปโลโก้ไม่ได้ ลองไฟล์อื่น'
-  const { width: w, height: h } = bmp
-  bmp.close()
-  if (Math.min(w, h) < LOGO_MIN)
-    return `โลโก้เล็กไป (${w}×${h} px) ต้องอย่างน้อย ${LOGO_MIN}×${LOGO_MIN} px`
-  if (Math.max(w, h) / Math.min(w, h) > 2)
-    return `สัดส่วนโลโก้ยาวเกินไป (${w}×${h} px) ใช้ภาพสี่เหลี่ยมจัตุรัสหรือใกล้เคียง`
-  return null
-}
-
 const baht = (n: number) => n.toLocaleString('th-TH')
 
 const emptyForm = (event: McEvent): BookingForm => ({
@@ -404,8 +390,8 @@ function BookingFormView({
           check={checkLogo}
         />
         <p className='-mt-2 text-xs text-muted-foreground'>
-          รองรับ JPG / PNG / WebP · ภาพสี่เหลี่ยมจัตุรัส แนะนำ 1000×1000 px
-          (อย่างน้อย {LOGO_MIN}×{LOGO_MIN} px) · โลโก้จะแสดงบนโต๊ะในผัง
+          รองรับ JPG / PNG / WebP · ภาพสี่เหลี่ยมจัตุรัส แนะนำ 1000×1000 px (อย่างน้อย{' '}
+          {LOGO_MIN}×{LOGO_MIN} px) · โลโก้จะแสดงบนโต๊ะในผัง
         </p>
       </div>
 

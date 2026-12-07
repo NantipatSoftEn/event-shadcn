@@ -425,6 +425,40 @@ export const useUpdateBookingEmail = () =>
     if (!rows.length) throw new Error('ไม่มีสิทธิ์แก้ไขการจองนี้')
   })
 
+/** Back office: give a booking a shop logo (or change / remove it) when the customer forgot one. */
+export function useUpdateBookingLogo() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (a: {
+      bookingId: string
+      eventId: string
+      file: File | null
+    }) => {
+      let path: string | null = null
+      if (a.file) {
+        const ext = a.file.name.split('.').pop()?.toLowerCase() || 'png'
+        path = `${a.eventId}/${crypto.randomUUID()}.${ext}`
+        const { error } = await supabase.storage
+          .from('logos')
+          .upload(path, a.file, { contentType: a.file.type })
+        if (error) throw new Error(error.message)
+      }
+      const rows = unwrap(
+        await supabase
+          .from('bookings')
+          .update({ logo_path: path })
+          .eq('id', a.bookingId)
+          .select('id')
+      ) as { id: string }[]
+      if (!rows.length) throw new Error('ไม่มีสิทธิ์แก้ไขการจองนี้')
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.bookings })
+      qc.invalidateQueries({ queryKey: ['booked-logos'] })
+    },
+  })
+}
+
 export const useChangeBookingTables = () =>
   useBookingMutation(
     async (a: { bookingId: string; tableIds: string[]; note?: string }) =>
