@@ -136,7 +136,7 @@ function BookingView({
           className='pointer-events-none absolute inset-0 -z-10 size-full object-contain opacity-15 select-none dark:opacity-25'
         />
         <div className='flex flex-wrap items-end justify-between gap-4'>
-          <div className='flex min-w-0 flex-1 basis-full flex-col gap-5 sm:basis-auto'>
+          <div className='flex min-w-0 flex-1 basis-full flex-col gap-5 lg:basis-0'>
             {event.alert_enabled && event.alert_text?.trim() && (
               <EventAlertBanner text={event.alert_text} />
             )}
