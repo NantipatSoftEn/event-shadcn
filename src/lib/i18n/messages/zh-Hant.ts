@@ -92,7 +92,8 @@ export const zhHant: Messages = {
   'co.nTables': '{n} 個攤位',
   'co.err.shop': '請填寫店名或品牌',
   'co.err.name': '請填寫聯絡人姓名',
-  'co.err.phone': '請填寫 10 碼泰國電話（如 0812345678），或以 + 開頭的國際號碼',
+  'co.err.phone':
+    '請填寫 10 碼泰國電話（如 0812345678），或以 + 開頭的國際號碼',
   'co.err.email': '請填寫正確的電子郵件',
   'co.shop': '店名 / 品牌',
   'co.contact': '聯絡人',
@@ -154,7 +155,8 @@ export const zhHant: Messages = {
   'pr.copyLink': '複製連結',
   'pr.linkCopied': '已複製連結',
   'pr.open': '開啟',
-  'pr.linkKeep': '請保存此連結，用於支付剩餘款項及查看付款紀錄（請勿轉傳給他人）。',
+  'pr.linkKeep':
+    '請保存此連結，用於支付剩餘款項及查看付款紀錄（請勿轉傳給他人）。',
   'pr.confirmed.h': '預訂已確認',
   'pr.confirmed.d': '已付清，攤位是您的了。',
   'pr.cancelled.h': '預訂已取消',
@@ -168,9 +170,11 @@ export const zhHant: Messages = {
   'pr.belowMin.h': '已收到 {paid}',
   'pr.belowMin.d': '距離最低金額 {min} 還差 {short}，可透過下方連結補繳。',
   'pr.overpaid.h': '已收到款項，等待主辦方審核',
-  'pr.overpaid.d': '您的轉帳金額超出應付款項 {amount}，主辦方將審核並聯絡您退還多付的款項。',
+  'pr.overpaid.d':
+    '您的轉帳金額超出應付款項 {amount}，主辦方將審核並聯絡您退還多付的款項。',
   'pr.unpaid.h': '預訂完成，等待付款',
-  'pr.unpaid.d': '請轉帳 {amount}，然後透過下方連結上傳單據。我們也已將此連結寄到您的電子郵件。',
+  'pr.unpaid.d':
+    '請轉帳 {amount}，然後透過下方連結上傳單據。我們也已將此連結寄到您的電子郵件。',
   'pr.unpaid.dDue':
     '請轉帳 {amount}，然後透過下方連結上傳單據（請於 {due} 前付清）。我們也已將此連結寄到您的電子郵件。',
   'pr.sent.h': '預訂已送出',
@@ -209,7 +213,8 @@ export const zhHant: Messages = {
   'slip.notFound': '銀行系統查無此筆轉帳（單據可能為偽造）。',
   'slip.fake': '單據為偽造或無效。',
   'slip.used': '此單據已被使用過。',
-  'slip.qr': '無法讀取單據上的 QR Code，請上傳清晰、完整、未經裁切或修改的單據照片。',
+  'slip.qr':
+    '無法讀取單據上的 QR Code，請上傳清晰、完整、未經裁切或修改的單據照片。',
   'slip.notImage': '此檔案不是可讀取的單據圖片，請上傳單據的 JPG 或 PNG。',
   'slip.manual': '單據為真且金額相符，但系統無法比對收款帳戶，將由主辦方審核。',
   'slip.okCounted': '單據正確，已計入 {amount} 泰銖。',

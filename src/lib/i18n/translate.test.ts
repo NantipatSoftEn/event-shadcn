@@ -3,9 +3,16 @@ import { detectLocale, toLocale } from './locales'
 import { en } from './messages/en'
 import { th } from './messages/th'
 import { zhHant } from './messages/zh-Hant'
-import { dbError, formatDateIn, moneyIn, serverText, translate } from './translate'
+import {
+  dbError,
+  formatDateIn,
+  moneyIn,
+  serverText,
+  translate,
+} from './translate'
 
-const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
+const placeholders = (s: string) =>
+  [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
 
 describe('messages', () => {
   it('every language has every key with the same placeholders', () => {
@@ -59,7 +66,10 @@ describe('server messages', () => {
     expect(serverText('th', msg)).toBe(msg)
     expect(serverText('en', msg)).toBe('This slip has already been used.')
     expect(
-      serverText('zh-Hant', 'ยอดในสลิป 500 บาท ไม่ตรงกับยอดที่ต้องชำระ 1500 บาท')
+      serverText(
+        'zh-Hant',
+        'ยอดในสลิป 500 บาท ไม่ตรงกับยอดที่ต้องชำระ 1500 บาท'
+      )
     ).toBe('單據金額 500 泰銖與應付金額 1500 泰銖不符。')
     expect(serverText('en', 'something new')).toBe('something new')
   })

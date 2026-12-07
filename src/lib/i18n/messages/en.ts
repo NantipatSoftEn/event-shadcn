@@ -222,15 +222,17 @@ export const en: Messages = {
     "The automatic slip check isn't available. The organiser will check it.",
   'slip.wrongAccount':
     "The receiving account on the slip isn't the event's account.",
-  'slip.wrongName': "The receiver's name on the slip isn't the event's account.",
+  'slip.wrongName':
+    "The receiver's name on the slip isn't the event's account.",
   'slip.wrongAmount': "The amount on the slip doesn't match the amount due.",
   'slip.amountMismatch':
     "The slip shows {got} THB, which doesn't match the {want} THB due.",
   'slip.amountUnread': "Couldn't read the amount on the slip.",
   'slip.wrongTime': "The transfer date or time on the slip doesn't qualify.",
-  'slip.beforeBooking': 'This slip was transferred before the booking was made.',
+  'slip.beforeBooking':
+    'This slip was transferred before the booking was made.',
   'slip.notFound':
-    "The bank has no record of this transfer (the slip may be fake).",
+    'The bank has no record of this transfer (the slip may be fake).',
   'slip.fake': 'The slip is fake or invalid.',
   'slip.used': 'This slip has already been used.',
   'slip.qr':
@@ -247,7 +249,8 @@ export const en: Messages = {
     "The automatic slip check didn't work. The organiser will check it.",
   'slip.noPending': 'There is no slip waiting to be checked.',
 
-  'err.taken': 'Some tables were just booked by someone else. Please choose again.',
+  'err.taken':
+    'Some tables were just booked by someone else. Please choose again.',
   'err.notOpen': 'This event is not open for booking yet',
   'err.namePhone': 'Please enter a name and phone number',
   'err.notFound': "Booking number not found, or the phone number doesn't match",
