@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { format } from 'date-fns'
 import {
   ArrowLeftRight,
   Check,
   ExternalLink,
   ImageOff,
+  ImagePlus,
   Loader2,
   Mail,
   Pencil,
@@ -12,6 +13,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   ShieldQuestion,
+  Trash2,
   UserCheck,
   X,
 } from 'lucide-react'
@@ -30,6 +32,7 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { checkSlip } from '@/features/booking/api'
+import { checkLogo, LOGO_MIN } from '@/features/booking/logo-check'
 import { useResendConfirmation } from '@/features/email-test/api'
 import { StatusBadge } from '@/features/events/components/status-badge'
 import {
@@ -40,6 +43,7 @@ import {
   useDiscardSlip,
   useRejectSlip,
   useUpdateBookingEmail,
+  useUpdateBookingLogo,
 } from '@/features/events/data/api'
 import {
   baht,
@@ -212,7 +216,12 @@ export function BookingSheet({
 
               <EmailStatusBox booking={b} />
 
-              {b.logo_path && <LogoPreview path={b.logo_path} />}
+              <LogoBox
+                key={b.id}
+                bookingId={b.id}
+                eventId={b.event_id}
+                path={b.logo_path}
+              />
 
               <div className='grid gap-3'>
                 <h3 className='font-semibold'>
@@ -534,41 +543,145 @@ function AdminSlipDecision({ slip }: { slip: PaymentSlip }) {
   )
 }
 
-function LogoPreview({ path }: { path: string }) {
-  const [url, setUrl] = useState<string | null>(null)
+/** The shop logo, which the back office can add, change or remove (customers sometimes forget it). */
+function LogoBox({
+  bookingId,
+  eventId,
+  path,
+}: {
+  bookingId: string
+  eventId: string
+  path: string | null
+}) {
+  const [signed, setSigned] = useState<{ path: string; url: string } | null>(
+    null
+  )
+  const url = signed && signed.path === path ? signed.url : null
+  const [removeOpen, setRemoveOpen] = useState(false)
+  const update = useUpdateBookingLogo()
+  const inputRef = useRef<HTMLInputElement>(null)
+
   useEffect(() => {
     let alive = true
-    slipUrl(path, 'logos')
-      .then((u) => alive && setUrl(u))
-      .catch(() => {})
+    if (path)
+      slipUrl(path, 'logos')
+        .then((u) => alive && setSigned({ path, url: u }))
+        .catch(() => {})
     return () => {
       alive = false
     }
   }, [path])
+
+  const pick = async (f: File | undefined) => {
+    if (!f) return
+    if (!LOGO_TYPES.includes(f.type))
+      return toast.error('ใช้ไฟล์ JPG, PNG หรือ WEBP')
+    if (f.size > LOGO_MAX_BYTES) return toast.error('ไฟล์ใหญ่เกิน 8 MB')
+    const problem = await checkLogo(f)
+    if (problem) return toast.error(problem)
+    update.mutate(
+      { bookingId, eventId, file: f },
+      {
+        onSuccess: () =>
+          toast.success(path ? 'เปลี่ยนโลโก้แล้ว' : 'อัปโหลดโลโก้แล้ว'),
+        onError: (e) => toast.error(e.message),
+      }
+    )
+  }
+
   return (
     <div className='grid gap-2'>
       <h3 className='font-semibold'>โลโก้ร้าน</h3>
-      {url ? (
-        <a
-          href={url}
-          target='_blank'
-          rel='noreferrer'
-          className='flex items-center gap-3 rounded-md border p-2 text-sm hover:bg-muted/50'
-        >
-          <img
-            src={url}
-            alt='โลโก้ร้าน'
-            className='size-32 rounded bg-white object-contain'
-          />
-          เปิดไฟล์ขนาดเต็มเพื่อดาวน์โหลด
-          <ExternalLink className='ms-auto size-4' />
-        </a>
+      {path ? (
+        url ? (
+          <a
+            href={url}
+            target='_blank'
+            rel='noreferrer'
+            className='flex items-center gap-3 rounded-md border p-2 text-sm hover:bg-muted/50'
+          >
+            <img
+              src={url}
+              alt='โลโก้ร้าน'
+              className='size-32 rounded bg-white object-contain'
+            />
+            เปิดไฟล์ขนาดเต็มเพื่อดาวน์โหลด
+            <ExternalLink className='ms-auto size-4' />
+          </a>
+        ) : (
+          <p className='text-sm text-muted-foreground'>กำลังโหลด…</p>
+        )
       ) : (
-        <p className='text-sm text-muted-foreground'>กำลังโหลด…</p>
+        <p className='flex items-center gap-2 rounded-md border border-dashed p-3 text-sm text-muted-foreground'>
+          <ImageOff className='size-4' /> ลูกค้ายังไม่ได้อัปโหลดโลโก้
+        </p>
       )}
+      <input
+        ref={inputRef}
+        type='file'
+        accept={LOGO_TYPES.join(',')}
+        className='hidden'
+        onChange={(e) => {
+          pick(e.target.files?.[0])
+          e.target.value = ''
+        }}
+      />
+      <div className='flex flex-wrap gap-2'>
+        <Button
+          size='sm'
+          variant='outline'
+          disabled={update.isPending}
+          onClick={() => inputRef.current?.click()}
+        >
+          {update.isPending ? (
+            <Loader2 className='animate-spin' />
+          ) : (
+            <ImagePlus />
+          )}
+          {path ? 'เปลี่ยนโลโก้' : 'อัปโหลดโลโก้'}
+        </Button>
+        {path && (
+          <Button
+            size='sm'
+            variant='ghost'
+            className='text-destructive'
+            disabled={update.isPending}
+            onClick={() => setRemoveOpen(true)}
+          >
+            <Trash2 /> ลบโลโก้
+          </Button>
+        )}
+      </div>
+      <p className='text-xs text-muted-foreground'>
+        JPG, PNG หรือ WEBP อย่างน้อย {LOGO_MIN}×{LOGO_MIN} px ·
+        โลโก้จะแสดงบนโต๊ะในผังเมื่อการจองยืนยันแล้ว
+      </p>
+      <ConfirmDialog
+        open={removeOpen}
+        onOpenChange={setRemoveOpen}
+        title='ลบโลโก้ร้าน?'
+        desc='โลโก้จะหายจากโต๊ะในผัง อัปโหลดใหม่ได้ภายหลัง'
+        confirmText='ลบโลโก้'
+        destructive
+        handleConfirm={() =>
+          update.mutate(
+            { bookingId, eventId, file: null },
+            {
+              onSuccess: () => {
+                setRemoveOpen(false)
+                toast.success('ลบโลโก้แล้ว')
+              },
+              onError: (e) => toast.error(e.message),
+            }
+          )
+        }
+      />
     </div>
   )
 }
+
+const LOGO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const LOGO_MAX_BYTES = 8 * 1024 * 1024
 
 const verifyLook = {
   passed: {
