@@ -1,12 +1,12 @@
 import { nextStatus } from '@/features/booking/payment'
 import { baht, paymentKindLabel } from '@/features/events/data/constants'
-import { confirmedBy } from './confirmed-by'
 import type {
   Booking,
   BookingPayment,
   BookingStatus,
   BookingWithDetails,
 } from '@/features/events/data/types'
+import { confirmedBy } from './confirmed-by'
 
 /**
  * One thing that happened to a booking. `to` is set when it moved the booking

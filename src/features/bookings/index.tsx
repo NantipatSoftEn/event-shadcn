@@ -38,13 +38,13 @@ import { canChangeTables } from './can-change'
 import { BookingSheet } from './components/booking-sheet'
 import { ChangeTablesDialog } from './components/change-tables-dialog'
 import { MoneyBadges } from './components/payment-ledger'
+import { confirmedBy } from './confirmed-by'
 import {
   matchesMoneyFilter,
   type MoneyFilter,
   moneyFilterLabel,
   moneyOf,
 } from './payment-flags'
-import { confirmedBy } from './confirmed-by'
 
 const route = getRouteApi('/admin/_authenticated/bookings/')
 

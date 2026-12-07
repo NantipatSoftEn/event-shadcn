@@ -51,8 +51,8 @@ import type {
   PaymentSlip,
 } from '@/features/events/data/types'
 import { canChangeTables } from '../can-change'
-import { parseEmailInput } from '../email'
 import { confirmedBy } from '../confirmed-by'
+import { parseEmailInput } from '../email'
 import { approvedBySlip2Go, SLIP2GO_LABEL } from '../slip2go'
 import { BookingJourney } from './booking-journey'
 import { DiscountBox } from './discount-box'
