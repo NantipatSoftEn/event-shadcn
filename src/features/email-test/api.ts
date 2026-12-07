@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { Locale } from '@/lib/i18n/locales'
 import { supabase, unwrap } from '@/lib/supabase'
 
 const FN = 'send-booking-email'
@@ -45,8 +46,15 @@ export const defaultTemplates: EmailTemplateOption[] = [
   { id: 'mayucard7', label: 'MAYUCARD 7 (ทดสอบ)' },
 ]
 
+/** Language of a preview / test send: one of the three, or the booking's own. */
+export type EmailLang = Locale | 'booking'
+
+const langBody = (lang: EmailLang) => (lang === 'booking' ? {} : { lang })
+
 export type EmailPreview = {
   template: EmailTemplateId
+  /** the language the server rendered (missing on an older function) */
+  lang?: Locale
   subject: string
   html: string
   text: string
@@ -112,10 +120,11 @@ export function useEmailStatus() {
 
 export function useEmailPreview(
   bookingId: string | null,
-  template: EmailTemplateId
+  template: EmailTemplateId,
+  lang: EmailLang = 'booking'
 ) {
   return useQuery({
-    queryKey: ['email-preview', bookingId, template],
+    queryKey: ['email-preview', bookingId, template, lang],
     enabled: !!bookingId,
     retry: false,
     queryFn: async () => {
@@ -123,6 +132,7 @@ export function useEmailPreview(
         action: 'preview',
         booking_id: bookingId,
         template,
+        ...langBody(lang),
       })
       return { ...p, template, missing: p.missing ?? [] } as EmailPreview
     },
@@ -136,12 +146,14 @@ export function useTestEmail() {
       bookingId: string
       to: string
       template: EmailTemplateId
+      lang: EmailLang
     }) =>
       call<SendResult>({
         action: 'test',
         booking_id: a.bookingId,
         to: a.to,
         template: a.template,
+        ...langBody(a.lang),
       }),
     onSettled: () => qc.invalidateQueries({ queryKey: emailStatusKey }),
   })

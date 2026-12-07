@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Loader2, LogOut } from 'lucide-react'
 import { toast } from 'sonner'
+import { useI18n } from '@/lib/i18n'
 import { supabase } from '@/lib/supabase'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -23,6 +24,7 @@ import { GoogleIcon } from '@/features/auth/google-icon'
 export function CustomerAccount() {
   const { user, ready } = useSession()
   const [busy, setBusy] = useState(false)
+  const { t } = useI18n()
 
   if (!ready) return null
 
@@ -32,14 +34,14 @@ export function CustomerAccount() {
       const { error } = await signInCustomerWithGoogle()
       if (error) {
         setBusy(false)
-        toast.error(error.message || 'เข้าสู่ระบบไม่สำเร็จ')
+        toast.error(error.message || t('acct.signInFailed'))
       }
       // on success the browser leaves for Google
     }
     return (
       <Button variant='outline' size='sm' disabled={busy} onClick={onSignIn}>
         {busy ? <Loader2 className='animate-spin' /> : <GoogleIcon />}
-        <span className='max-sm:hidden'>เข้าสู่ระบบ</span>
+        <span className='max-sm:hidden'>{t('acct.signIn')}</span>
         <span className='sm:hidden'>Login</span>
       </Button>
     )
@@ -49,7 +51,7 @@ export function CustomerAccount() {
   const initial = name.trim().charAt(0).toUpperCase() || '?'
   const onSignOut = async () => {
     await supabase.auth.signOut()
-    toast.success('ออกจากระบบแล้ว')
+    toast.success(t('acct.signedOut'))
   }
 
   return (
@@ -58,7 +60,7 @@ export function CustomerAccount() {
         <Button
           variant='ghost'
           className='relative h-8 w-8 rounded-full'
-          aria-label='บัญชีของฉัน'
+          aria-label={t('acct.mine')}
         >
           <Avatar className='h-8 w-8'>
             <AvatarImage src={avatar} alt={name} />
@@ -78,7 +80,7 @@ export function CustomerAccount() {
         <DropdownMenuSeparator />
         <DropdownMenuItem variant='destructive' onClick={onSignOut}>
           <LogOut />
-          ออกจากระบบ
+          {t('acct.signOut')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

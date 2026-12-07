@@ -1,9 +1,8 @@
-import { format } from 'date-fns'
 import { useQueryClient } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { th } from 'date-fns/locale'
 import { AlertTriangle, Copy, Receipt } from 'lucide-react'
 import { toast } from 'sonner'
+import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -17,18 +16,15 @@ import { PayLinkBox } from '@/features/booking/components/payment-result'
 import { SlipForm } from '@/features/booking/components/slip-form'
 import { dueText, isOverdue, summarize } from '@/features/booking/payment'
 import { StatusBadge } from '@/features/events/components/status-badge'
-import { bookingStatusLabel } from '@/features/events/data/constants'
 import { LookupForm } from './lookup-form'
 
 const route = getRouteApi('/pay/$token')
-const baht = (n: number) => Number(n).toLocaleString('th-TH')
-const when = (iso: string) =>
-  format(new Date(iso), 'd MMM yyyy HH:mm', { locale: th })
 
 /** Customer "ชำระเพิ่ม" page, opened with the booking's secret link. */
 export function PayPage() {
   const { token } = route.useParams()
   const { data, isLoading, error } = usePayPage(token)
+  const { t } = useI18n()
   return (
     <Shell>
       {isLoading ? (
@@ -36,10 +32,9 @@ export function PayPage() {
       ) : error || !data ? (
         <div className='grid gap-4 rounded-2xl border p-6'>
           <div>
-            <h1 className='text-xl font-bold'>ไม่พบการจอง</h1>
+            <h1 className='text-xl font-bold'>{t('pay.notFound.title')}</h1>
             <p className='text-sm text-muted-foreground'>
-              {error?.message ??
-                'ลิงก์ไม่ถูกต้อง ค้นหาด้วยเลขจองและเบอร์โทรที่ใช้จองแทนได้'}
+              {error?.message ?? t('pay.notFound.desc')}
             </p>
           </div>
           <LookupForm />
@@ -53,13 +48,14 @@ export function PayPage() {
 
 /** /pay: find the booking with booking no. + phone. */
 export function PayLookup() {
+  const { t } = useI18n()
   return (
     <Shell>
       <div className='grid gap-4 rounded-2xl border p-6'>
         <div>
-          <h1 className='text-xl font-bold'>ชำระเพิ่ม / ดูสถานะการจอง</h1>
+          <h1 className='text-xl font-bold'>{t('pay.lookupTitle')}</h1>
           <p className='text-sm text-muted-foreground'>
-            ใช้เลขจองและเบอร์โทรที่กรอกตอนจอง
+            {t('book.lookupDesc')}
           </p>
         </div>
         <LookupForm />
@@ -70,9 +66,10 @@ export function PayLookup() {
 
 function PayView({ token, page: b }: { token: string; page: PayPageData }) {
   const qc = useQueryClient()
+  const { t, money, num, locale, date } = useI18n()
   const ev = b.event
   const s = summarize(b.total_amount, b.paid_amount, ev.installment_min_percent)
-  const due = dueText(ev.installment_due_at)
+  const due = dueText(ev.installment_due_at, locale)
   const overdue = isOverdue(ev.installment_due_at, b.status, s.paid, s.total)
   const canPay =
     s.remaining > 0 &&
@@ -90,10 +87,10 @@ function PayView({ token, page: b }: { token: string; page: PayPageData }) {
       at: p.created_at,
       label:
         p.kind === 'refund'
-          ? 'คืนเงิน'
+          ? t('pay.h.refund')
           : p.kind === 'cash'
-            ? 'รับชำระ (เงินสด / อื่นๆ)'
-            : 'รับชำระ (สลิป)',
+            ? t('pay.h.cash')
+            : t('pay.h.slip'),
       amount: p.kind === 'refund' ? -p.amount : p.amount,
       note: null as string | null,
       tone: p.kind === 'refund' ? 'text-destructive' : 'text-emerald-600',
@@ -101,7 +98,10 @@ function PayView({ token, page: b }: { token: string; page: PayPageData }) {
     ...b.slips.map((x) => ({
       id: x.id,
       at: x.created_at,
-      label: x.status === 'pending' ? 'สลิปรอตรวจ' : 'สลิปไม่ผ่าน',
+      label:
+        x.status === 'pending'
+          ? t('pay.h.slipPending')
+          : t('pay.h.slipRejected'),
       amount: x.amount ?? null,
       note: x.reject_reason,
       tone: 'text-muted-foreground',
@@ -114,51 +114,57 @@ function PayView({ token, page: b }: { token: string; page: PayPageData }) {
         <p className='text-sm text-muted-foreground'>{ev.name}</p>
         <h1 className='flex flex-wrap items-center gap-2 text-2xl font-extrabold'>
           <span className='font-mono'>{b.booking_no}</span>
-          <StatusBadge status={b.status} label={bookingStatusLabel[b.status]} />
+          <StatusBadge status={b.status} label={t(`status.${b.status}`)} />
           {overdue && (
             <StatusBadge
               status='rejected'
-              label='เกินกำหนดชำระ'
+              label={t('pay.overdue')}
               className='bg-destructive text-white'
             />
           )}
         </h1>
         <p className='text-sm'>
           {b.shop_name ? `${b.shop_name} · ` : ''}
-          {b.customer_name} · โต๊ะ {b.tables.map((t) => t.code).join(', ')}
+          {b.customer_name} ·{' '}
+          {t('plan.tables', {
+            codes: b.tables.map((tb) => tb.code).join(', '),
+          })}
         </p>
       </section>
 
       <section className='grid gap-2 rounded-2xl border p-5'>
         {b.discount_amount > 0 && (
           <>
-            <Line label='ราคาเต็ม' value={`${baht(b.subtotal_amount)} บาท`} />
+            <Line label={t('pay.full')} value={money(b.subtotal_amount)} />
             <Line
-              label={b.is_free ? 'ส่วนลด (ฟรี)' : 'ส่วนลด'}
-              value={`-${baht(b.discount_amount)} บาท`}
+              label={b.is_free ? t('pay.discountFree') : t('pay.discount')}
+              value={`-${money(b.discount_amount)}`}
             />
           </>
         )}
-        <Line label='ยอดรวมที่ต้องชำระ' value={`${baht(s.total)} บาท`} />
+        <Line label={t('pay.total')} value={money(s.total)} />
         <Line
-          label='ชำระแล้ว'
-          value={`${baht(s.paid)} บาท`}
+          label={t('pay.paid')}
+          value={money(s.paid)}
           className='text-emerald-700 dark:text-emerald-400'
         />
-        <Line label='คงเหลือ' value={`${baht(s.remaining)} บาท`} big />
+        <Line label={t('pay.left')} value={money(s.remaining)} big />
         {s.minPercent != null && (
           <Line
-            label={`ขั้นต่ำ ${s.minPercent}% เพื่อล็อกโต๊ะ`}
+            label={t('pay.min', { p: s.minPercent })}
             value={
               s.shortOfMin > 0
-                ? `${baht(s.minAmount)} บาท (ยังขาด ${baht(s.shortOfMin)})`
-                : `${baht(s.minAmount)} บาท ✓`
+                ? t('pay.minShort', {
+                    min: money(s.minAmount),
+                    short: money(s.shortOfMin),
+                  })
+                : `${money(s.minAmount)} ✓`
             }
           />
         )}
         {due && s.remaining > 0 && (
           <Line
-            label='ชำระครบภายใน'
+            label={t('pc.due')}
             value={due}
             className={cn(overdue && 'font-semibold text-destructive')}
           />
@@ -166,24 +172,24 @@ function PayView({ token, page: b }: { token: string; page: PayPageData }) {
         {s.overpaid > 0 && (
           <p className='flex items-center gap-2 rounded-lg bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300'>
             <AlertTriangle className='size-4 shrink-0' />
-            ชำระเกิน {baht(s.overpaid)} บาท ผู้จัดจะติดต่อคืนส่วนเกิน
+            {t('pay.overpaid', { amount: money(s.overpaid) })}
           </p>
         )}
         {pendingSlip && (
           <p className='text-sm text-violet-700 dark:text-violet-400'>
-            มีสลิปรอผู้จัดตรวจ ยอดจะอัปเดตเมื่อตรวจเสร็จ
+            {t('pay.pendingSlip')}
           </p>
         )}
         {b.status === 'confirmed' && (
           <p className='text-sm font-medium text-emerald-700 dark:text-emerald-400'>
-            ชำระครบแล้ว การจองได้รับการยืนยัน
+            {t('pay.confirmed')}
           </p>
         )}
       </section>
 
       {canPay && (
         <section className='grid gap-4 rounded-2xl border p-5'>
-          <h2 className='font-semibold'>โอนเงินเพิ่ม</h2>
+          <h2 className='font-semibold'>{t('pay.payMore')}</h2>
           <Bank ev={ev} />
           <SlipForm
             key={`${s.paid}-${b.slips.length}`}
@@ -198,10 +204,10 @@ function PayView({ token, page: b }: { token: string; page: PayPageData }) {
 
       <section className='grid gap-2'>
         <h2 className='flex items-center gap-2 font-semibold'>
-          <Receipt className='size-4' /> ประวัติการชำระ
+          <Receipt className='size-4' /> {t('pay.history')}
         </h2>
         {history.length === 0 ? (
-          <p className='text-sm text-muted-foreground'>ยังไม่มีรายการ</p>
+          <p className='text-sm text-muted-foreground'>{t('pay.noHistory')}</p>
         ) : (
           <ul className='divide-y rounded-xl border'>
             {history.map((h) => (
@@ -209,7 +215,7 @@ function PayView({ token, page: b }: { token: string; page: PayPageData }) {
                 <div className='min-w-0 flex-1'>
                   <div className='text-sm font-medium'>{h.label}</div>
                   <div className='text-xs text-muted-foreground'>
-                    {when(h.at)}
+                    {date(h.at, 'history')}
                   </div>
                   {h.note && (
                     <div className='text-xs text-destructive'>{h.note}</div>
@@ -218,7 +224,7 @@ function PayView({ token, page: b }: { token: string; page: PayPageData }) {
                 {h.amount != null && (
                   <div className={cn('tabular-nums', h.tone)}>
                     {h.amount < 0 ? '-' : ''}
-                    {baht(Math.abs(h.amount))}
+                    {num(Math.abs(h.amount))}
                   </div>
                 )}
               </li>
@@ -260,20 +266,23 @@ function Line({
 }
 
 function Bank({ ev }: { ev: PayPageData['event'] }) {
+  const { t } = useI18n()
   const copy = (text: string) =>
     navigator.clipboard
       .writeText(text)
-      .then(() => toast.success('คัดลอกเลขบัญชีแล้ว'))
-      .catch(() => toast.error('คัดลอกไม่ได้'))
+      .then(() => toast.success(t('bank.copiedAccount')))
+      .catch(() => toast.error(t('copyFailed')))
   if (!ev.bank_account_no && !ev.bank_name)
     return (
       <p className='text-sm whitespace-pre-line'>
-        {ev.bank_info || 'ผู้จัดยังไม่ได้ใส่เลขบัญชี'}
+        {ev.bank_info || t('bank.none')}
       </p>
     )
   return (
     <div className='grid gap-1 rounded-xl bg-muted/40 p-4'>
-      <div className='text-xs text-muted-foreground'>โอนเงินมาที่บัญชี</div>
+      <div className='text-xs text-muted-foreground'>
+        {t('bank.transferTo')}
+      </div>
       <div className='flex flex-wrap items-center gap-2 font-semibold'>
         {ev.bank_name}
         {ev.bank_account_no && (
@@ -288,14 +297,14 @@ function Bank({ ev }: { ev: PayPageData['event'] }) {
               className='h-7 rounded-full px-3 text-xs'
               onClick={() => copy(ev.bank_account_no!.replace(/\D/g, ''))}
             >
-              <Copy className='size-3' /> คัดลอก
+              <Copy className='size-3' /> {t('bank.copy')}
             </Button>
           </>
         )}
       </div>
       {ev.bank_account_name && (
         <div className='text-sm text-muted-foreground'>
-          ชื่อบัญชี: {ev.bank_account_name}
+          {t('bank.accountName', { name: ev.bank_account_name })}
         </div>
       )}
       {ev.bank_info && (

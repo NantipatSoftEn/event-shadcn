@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Copy, ImagePlus, Loader2, WandSparkles, Zap } from 'lucide-react'
 import { toast } from 'sonner'
+import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -34,6 +35,7 @@ import { DEV_MODE, devFill } from '../dev-fill'
 import { DevSlipToggle } from '../dev-slip'
 import { checkLogo, LOGO_MIN } from '../logo-check'
 import { type PayChoice, plannedAmount, summarize } from '../payment'
+import { isPhone } from '../phone'
 import { PayChoiceBox } from './pay-choice'
 import { PaymentResult } from './payment-result'
 
@@ -50,7 +52,6 @@ type Props = {
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_BYTES = 8 * 1024 * 1024
-const baht = (n: number) => n.toLocaleString('th-TH')
 
 const emptyForm = (event: McEvent): BookingForm => ({
   shop_name: '',
@@ -141,6 +142,7 @@ function BookingFormView({
   const [payChoice, setPayChoice] = useState<PayChoice>('full')
   const [payTyped, setPayTyped] = useState('')
   const create = useCreateBooking()
+  const { t, money, locale } = useI18n()
   const { user: signedIn } = useSession()
   const user = prefill ? signedIn : null
   // Signed in with Google: fill empty fields from last booking, then from the Google profile.
@@ -176,18 +178,19 @@ function BookingFormView({
     (v: BookingForm[K]) =>
       setF((p) => ({ ...p, [k]: v }))
 
-  const tablesTotal = tables.reduce((s, t) => s + priceOf(t, zones), 0)
+  const tablesTotal = tables.reduce((s, tb) => s + priceOf(tb, zones), 0)
   // electricity is charged once per shop (booking), whatever the number of tables
   const power = f.needs_power ? event.power_fee : 0
   const total = tablesTotal + power
-  const money = summarize(total, 0, event.installment_min_percent)
-  const plan = plannedAmount(payChoice, payTyped, money)
+  const summary = summarize(total, 0, event.installment_min_percent)
+  const plan = plannedAmount(payChoice, payTyped, summary, t, locale)
   const phone = f.phone.replace(/[\s-]/g, '')
   const errors = {
-    shop_name: !f.shop_name.trim() && 'กรอกชื่อร้านหรือแบรนด์',
-    customer_name: !f.customer_name.trim() && 'กรอกชื่อผู้ติดต่อ',
-    phone: !/^0\d{8,9}$/.test(phone) && 'เบอร์โทร 10 หลัก เช่น 0812345678',
-    email: !/^\S+@\S+\.\S+$/.test(f.email.trim()) && 'กรอกอีเมลให้ถูกต้อง',
+    shop_name: !f.shop_name.trim() && t('co.err.shop'),
+    customer_name: !f.customer_name.trim() && t('co.err.name'),
+    // Thai numbers, or international ones for customers from abroad
+    phone: !isPhone(phone) && t('co.err.phone'),
+    email: !/^\S+@\S+\.\S+$/.test(f.email.trim()) && t('co.err.email'),
     // the amount only matters when a slip is attached now; without one the customer pays later
     pay: slip && plan.error ? plan.error : (false as const),
   }
@@ -204,18 +207,19 @@ function BookingFormView({
     create.mutate(
       {
         eventId: event.id,
-        tableIds: tables.map((t) => t.id),
+        tableIds: tables.map((tb) => tb.id),
         form: { ...f, phone, email: f.email.trim() },
         slip,
         slipAmount: slip ? plan.amount : null,
         logo,
+        locale,
       },
       {
         onSuccess: (b) => {
           if (user) saveContact(user.id, { ...f, phone, email: f.email.trim() })
           onDone(b)
         },
-        onError: (e) => toast.error(friendlyError(e.message)),
+        onError: (e) => toast.error(friendlyError(e.message, locale)),
       }
     )
   }
@@ -240,17 +244,19 @@ function BookingFormView({
           </button>
         )}
         <DialogTitle className='text-xl'>
-          {single ? `โต๊ะ ${single.code}` : `${tables.length} โต๊ะ`}
+          {single
+            ? t('co.oneTable', { code: single.code })
+            : t('co.nTables', { n: tables.length })}
         </DialogTitle>
         <DialogDescription>
           {single
-            ? `${singleZone?.name ?? ''} · ${baht(tablesTotal)} บาท`
-            : tables.map((t) => t.code).join(', ')}
+            ? `${singleZone?.name ?? ''} · ${money(tablesTotal)}`
+            : tables.map((tb) => tb.code).join(', ')}
         </DialogDescription>
       </DialogHeader>
 
       <div className='grid gap-4 px-6 py-5'>
-        <Field id='f-shop' label='ชื่อร้าน / แบรนด์' error={err('shop_name')}>
+        <Field id='f-shop' label={t('co.shop')} error={err('shop_name')}>
           <Input
             id='f-shop'
             value={f.shop_name}
@@ -259,7 +265,11 @@ function BookingFormView({
           />
         </Field>
         <div className='grid grid-cols-2 gap-3'>
-          <Field id='f-name' label='ผู้ติดต่อ' error={err('customer_name')}>
+          <Field
+            id='f-name'
+            label={t('co.contact')}
+            error={err('customer_name')}
+          >
             <Input
               id='f-name'
               autoComplete='name'
@@ -268,7 +278,7 @@ function BookingFormView({
               aria-invalid={!!err('customer_name')}
             />
           </Field>
-          <Field id='f-phone' label='เบอร์โทร' error={err('phone')}>
+          <Field id='f-phone' label={t('co.phone')} error={err('phone')}>
             <Input
               id='f-phone'
               type='tel'
@@ -281,7 +291,7 @@ function BookingFormView({
           </Field>
         </div>
         <div className='grid grid-cols-2 gap-3'>
-          <Field id='f-email' label='อีเมล' error={err('email')}>
+          <Field id='f-email' label={t('co.email')} error={err('email')}>
             <Input
               id='f-email'
               type='email'
@@ -291,7 +301,7 @@ function BookingFormView({
               aria-invalid={!!err('email')}
             />
           </Field>
-          <Field id='f-line' label='Line ID' optional>
+          <Field id='f-line' label={t('co.line')} optional>
             <Input
               id='f-line'
               value={f.line_id}
@@ -300,7 +310,7 @@ function BookingFormView({
           </Field>
         </div>
         {event.product_categories.length > 0 && (
-          <Field id='f-cat' label='ประเภทสินค้า'>
+          <Field id='f-cat' label={t('co.category')}>
             <Select
               value={f.product_category}
               onValueChange={set('product_category')}
@@ -333,15 +343,15 @@ function BookingFormView({
             />
             <Zap className='size-4 text-amber-500' />
             <span className='font-medium'>
-              ต้องใช้ไฟฟ้าในบูท (+{baht(event.power_fee)} บาท / ร้าน)
+              {t('co.power', { amount: money(event.power_fee) })}
             </span>
           </label>
         )}
-        <Field id='f-note' label='หมายเหตุ' optional>
+        <Field id='f-note' label={t('co.note')} optional>
           <Textarea
             id='f-note'
             rows={2}
-            placeholder='เช่น ต้องการโต๊ะติดกับร้านเพื่อน'
+            placeholder={t('co.notePlaceholder')}
             value={f.note}
             onChange={(e) => set('note')(e.target.value)}
           />
@@ -356,7 +366,7 @@ function BookingFormView({
         />
         <PayChoiceBox
           id='f-pay'
-          summary={money}
+          summary={summary}
           dueAt={event.installment_due_at}
           choice={payChoice}
           onChoice={setPayChoice}
@@ -367,31 +377,29 @@ function BookingFormView({
 
         <FilePick
           id='f-slip'
-          label='สลิปโอนเงิน'
-          hint='ไม่บังคับ · ชำระทีหลังผ่านลิงก์ได้'
+          label={t('co.slip')}
+          hint={t('co.slipHint')}
           placeholder='SLIP'
           file={slip}
           onChange={setSlip}
         />
         {!slip && (
           <p className='-mt-2 text-xs text-muted-foreground'>
-            ยังไม่แนบสลิปก็จองได้ เราจะส่งลิงก์ชำระเงินให้ทางอีเมล
-            โต๊ะจะถูกล็อกไว้จนกว่าผู้จัดจะยืนยันหรือยกเลิก
+            {t('co.noSlipNote')}
           </p>
         )}
         <DevSlipToggle />
         <FilePick
           id='f-logo'
-          label='โลโก้ร้าน'
-          hint='ไม่บังคับ'
+          label={t('co.logo')}
+          hint={t('co.logoHint')}
           placeholder='LOGO'
           file={logo}
           onChange={setLogo}
-          check={checkLogo}
+          check={(file) => checkLogo(file, t)}
         />
         <p className='-mt-2 text-xs text-muted-foreground'>
-          รองรับ JPG / PNG / WebP · ภาพสี่เหลี่ยมจัตุรัส แนะนำ 1000×1000 px
-          (อย่างน้อย {LOGO_MIN}×{LOGO_MIN} px) · โลโก้จะแสดงบนโต๊ะในผัง
+          {t('co.logoNote', { min: LOGO_MIN })}
         </p>
       </div>
 
@@ -403,7 +411,7 @@ function BookingFormView({
           className='rounded-full'
           onClick={() => onOpenChange(false)}
         >
-          ยกเลิก
+          {t('co.cancel')}
         </Button>
         <Button
           type='submit'
@@ -412,7 +420,7 @@ function BookingFormView({
           disabled={create.isPending}
         >
           {create.isPending && <Loader2 className='animate-spin' />}
-          ยืนยันการจอง
+          {t('co.confirm')}
         </Button>
       </div>
     </form>
@@ -432,12 +440,15 @@ function Field({
   error?: string | false
   children: React.ReactNode
 }) {
+  const { t } = useI18n()
   return (
     <div className='grid gap-1.5'>
       <Label htmlFor={id}>
         {label}
         {optional ? (
-          <span className='font-normal text-muted-foreground'>(ไม่บังคับ)</span>
+          <span className='font-normal text-muted-foreground'>
+            {t('co.optional')}
+          </span>
         ) : (
           <span className='text-destructive'>*</span>
         )}
@@ -462,15 +473,18 @@ function BankBox({
   /** installments: what the customer chose to transfer now (null while the amount is invalid) */
   payNow: number | null
 }) {
-  const copy = (text: string, what: string) =>
+  const { t, money, num } = useI18n()
+  const copy = (text: string, done: string) =>
     navigator.clipboard
       .writeText(text)
-      .then(() => toast.success(`คัดลอก${what}แล้ว`))
-      .catch(() => toast.error('คัดลอกไม่ได้'))
+      .then(() => toast.success(done))
+      .catch(() => toast.error(t('copyFailed')))
   const hasBank = event.bank_account_no || event.bank_name
   return (
     <div className='grid gap-3 rounded-xl border bg-muted/40 p-4'>
-      <div className='text-xs text-muted-foreground'>โอนเงินมาที่บัญชี</div>
+      <div className='text-xs text-muted-foreground'>
+        {t('bank.transferTo')}
+      </div>
       {hasBank ? (
         <div className='grid gap-1'>
           <div className='flex flex-wrap items-center gap-2 font-semibold'>
@@ -486,47 +500,52 @@ function BankBox({
                   variant='outline'
                   className='h-7 rounded-full px-3 text-xs'
                   onClick={() =>
-                    copy(event.bank_account_no!.replace(/\D/g, ''), 'เลขบัญชี')
+                    copy(
+                      event.bank_account_no!.replace(/\D/g, ''),
+                      t('bank.copiedAccount')
+                    )
                   }
                 >
-                  <Copy className='size-3' /> คัดลอก
+                  <Copy className='size-3' /> {t('bank.copy')}
                 </Button>
               </>
             )}
           </div>
           {event.bank_account_name && (
             <div className='text-sm text-muted-foreground'>
-              ชื่อบัญชี: {event.bank_account_name}
+              {t('bank.accountName', { name: event.bank_account_name })}
             </div>
           )}
         </div>
       ) : (
         <div className='text-sm whitespace-pre-line'>
-          {event.bank_info || 'ผู้จัดยังไม่ได้ใส่เลขบัญชี'}
+          {event.bank_info || t('bank.none')}
         </div>
       )}
       <div className='grid gap-1 border-t pt-3 text-sm'>
-        <Row label='ค่าโต๊ะ' value={`${baht(tablesTotal)} บาท`} />
-        {power > 0 && <Row label='ค่าไฟฟ้า' value={`${baht(power)} บาท`} />}
+        <Row label={t('bank.tables')} value={money(tablesTotal)} />
+        {power > 0 && <Row label={t('bank.power')} value={money(power)} />}
         {payNow != null && payNow !== total && (
-          <Row label='ยอดรวมทั้งหมด' value={`${baht(total)} บาท`} />
+          <Row label={t('bank.grand')} value={money(total)} />
         )}
         <div className='flex items-baseline justify-between pt-1'>
           <span className='font-medium'>
             {payNow != null && payNow !== total
-              ? 'ยอดที่จะโอนครั้งนี้'
-              : 'ยอดที่ต้องโอน'}
+              ? t('bank.payThis')
+              : t('bank.payDue')}
           </span>
           <span className='flex items-center gap-2'>
             <span className='text-2xl font-bold tabular-nums'>
-              {baht(payNow ?? total)}
+              {num(payNow ?? total)}
             </span>
-            บาท
+            {t('unit.baht')}
             <button
               type='button'
-              aria-label='คัดลอกยอดเงิน'
+              aria-label={t('bank.copyAmountAria')}
               className='text-muted-foreground hover:text-foreground'
-              onClick={() => copy(String(payNow ?? total), 'ยอดเงิน')}
+              onClick={() =>
+                copy(String(payNow ?? total), t('bank.copiedAmount'))
+              }
             >
               <Copy className='size-3.5' />
             </button>
@@ -564,6 +583,7 @@ function FilePick({
   /** extra check on the picked file; returns an error message or null */
   check?: (f: File) => Promise<string | null>
 }) {
+  const { t } = useI18n()
   // the preview follows the file, so a file set from outside (auto-fill) shows too
   const url = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
   useEffect(
@@ -573,9 +593,8 @@ function FilePick({
     [url]
   )
   const pick = async (f: File | null) => {
-    if (f && !IMAGE_TYPES.includes(f.type))
-      return toast.error('รองรับเฉพาะ JPG, PNG หรือ WebP')
-    if (f && f.size > MAX_BYTES) return toast.error('ไฟล์ใหญ่เกิน 8MB')
+    if (f && !IMAGE_TYPES.includes(f.type)) return toast.error(t('file.types'))
+    if (f && f.size > MAX_BYTES) return toast.error(t('file.tooBig'))
     const problem = f && check ? await check(f) : null
     if (problem) return toast.error(problem)
     onChange(f)
@@ -605,12 +624,12 @@ function FilePick({
             <>
               <span className='block truncate font-medium'>{file.name}</span>
               <span className='text-xs text-muted-foreground'>
-                {(file.size / 1024 / 1024).toFixed(1)} MB · แตะเพื่อเปลี่ยน
+                {(file.size / 1024 / 1024).toFixed(1)} MB · {t('file.change')}
               </span>
             </>
           ) : (
             <span className='flex items-center gap-2 text-muted-foreground'>
-              <ImagePlus className='size-4' /> เลือกรูป
+              <ImagePlus className='size-4' /> {t('file.pick')}
             </span>
           )}
         </span>
@@ -623,7 +642,7 @@ function FilePick({
               pick(null)
             }}
           >
-            ลบ
+            {t('file.remove')}
           </button>
         )}
       </label>

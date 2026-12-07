@@ -1,4 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import type { Locale } from '@/lib/i18n/locales'
+import { dbError } from '@/lib/i18n/translate'
 import { supabase, unwrap } from '@/lib/supabase'
 import type {
   BookingStatus,
@@ -159,6 +161,8 @@ export function useCreateBooking() {
       slip: File | null
       slipAmount: number | null
       logo: File | null
+      /** the page language: the customer's emails use it */
+      locale: Locale
     }) => {
       const [slipPath, logoPath] = await Promise.all([
         a.slip ? upload('slips', a.eventId, a.slip) : Promise.resolve(null),
@@ -180,6 +184,7 @@ export function useCreateBooking() {
           p_slip_path: slipPath,
           p_slip_amount:
             !slipPath || a.slipAmount == null ? null : Math.round(a.slipAmount),
+          p_locale: a.locale,
         })
       ) as CreatedBooking[]
       const booking = rows[0]
@@ -293,18 +298,9 @@ export function useLookupBooking() {
   })
 }
 
-/** Translate the database's English errors for customers. */
-export function friendlyError(msg: string) {
-  const map: [string, string][] = [
-    ['no longer available', 'มีบางโต๊ะเพิ่งถูกจองไป กรุณาเลือกใหม่'],
-    ['not open for booking', 'งานนี้ยังไม่เปิดให้จอง'],
-    ['name and phone', 'กรุณากรอกชื่อและเบอร์โทร'],
-    ['booking not found', 'ไม่พบเลขจองนี้ หรือเบอร์โทรไม่ตรง'],
-    ['hold has expired', 'หมดเวลาชำระเงินแล้ว กรุณาจองใหม่'],
-    ['cannot take a slip', 'การจองนี้ส่งสลิปไม่ได้แล้ว'],
-    ['slip image is required', 'กรุณาแนบรูปสลิป'],
-  ]
-  return map.find(([k]) => msg.includes(k))?.[1] ?? msg
+/** Translate the database's English errors for customers (Thai unless a locale is given). */
+export function friendlyError(msg: string, locale: Locale = 'th') {
+  return dbError(locale, msg)
 }
 
 export const priceOf = (t: BoothTable, zones: Zone[]) =>

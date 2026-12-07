@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react'
-import { format } from 'date-fns'
 import { Link } from '@tanstack/react-router'
-import { th } from 'date-fns/locale'
 import { CalendarDays, MapPin, Receipt, Store, Ticket } from 'lucide-react'
 import { toast } from 'sonner'
+import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
@@ -40,6 +39,7 @@ type Mode = {
 
 export function BookTables({ slug, mode = 'book' }: { slug: string } & Mode) {
   const { data, isLoading, error } = usePublicEvent(slug)
+  const { t } = useI18n()
   const Shell = mode === 'staff' ? StaffShell : PublicShell
 
   if (isLoading)
@@ -52,9 +52,9 @@ export function BookTables({ slug, mode = 'book' }: { slug: string } & Mode) {
     return (
       <Shell>
         <div className='grid place-items-center gap-2 py-24 text-center'>
-          <h1 className='text-2xl font-bold'>ไม่พบงานนี้</h1>
+          <h1 className='text-2xl font-bold'>{t('book.notFound.title')}</h1>
           <p className='text-muted-foreground'>
-            {error?.message ?? 'งานอาจยังไม่เปิดให้จอง หรือลิงก์ไม่ถูกต้อง'}
+            {error?.message ?? t('book.notFound.desc')}
           </p>
         </div>
       </Shell>
@@ -68,6 +68,7 @@ function BookingView({
   shapes,
   mode = 'book',
 }: NonNullable<ReturnType<typeof usePublicEvent>['data']> & Mode) {
+  const { t, money, date } = useI18n()
   const staff = mode === 'staff'
   const canBook = mode !== 'view'
   const Shell = staff ? StaffShell : PublicShell
@@ -114,12 +115,12 @@ function BookingView({
     total: sellable.length,
   }
 
-  const toggle = (t: BoothTable) => {
-    if (!isOpen) return toast.info('งานนี้ยังไม่เปิดให้จอง')
+  const toggle = (tb: BoothTable) => {
+    if (!isOpen) return toast.info(t('book.notOpen'))
     setPicked((p) => {
       const n = new Set([...p].filter((id) => selected.has(id)))
-      if (n.has(t.id)) n.delete(t.id)
-      else n.add(t.id)
+      if (n.has(tb.id)) n.delete(tb.id)
+      else n.add(tb.id)
       return n
     })
   }
@@ -144,7 +145,7 @@ function BookingView({
               {event.logo_url && (
                 <img
                   src={event.logo_url}
-                  alt={`โลโก้ ${event.name}`}
+                  alt={t('book.logoAlt', { name: event.name })}
                   className='size-20 shrink-0 rounded-xl border bg-background object-contain p-1 shadow-sm sm:size-24'
                 />
               )}
@@ -153,8 +154,8 @@ function BookingView({
                   {staff
                     ? 'จองโต๊ะให้ลูกค้า'
                     : canBook
-                      ? 'จองโต๊ะขายการ์ด'
-                      : 'ผังร้านค้า'}
+                      ? t('book.kicker.book')
+                      : t('book.kicker.view')}
                 </p>
                 <h1 className='mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl'>
                   {event.name}
@@ -163,13 +164,7 @@ function BookingView({
                   {event.starts_at && (
                     <span className='flex items-center gap-1.5'>
                       <CalendarDays className='size-4' />
-                      {format(
-                        new Date(event.starts_at),
-                        'EEEE d MMMM yyyy · HH:mm',
-                        {
-                          locale: th,
-                        }
-                      )}
+                      {date(event.starts_at, 'eventLong')}
                     </span>
                   )}
                   {event.venue && (
@@ -189,37 +184,37 @@ function BookingView({
               />
             )}
             <Button variant='outline' onClick={() => setSlipOpen(true)}>
-              <Receipt /> ชำระเพิ่ม / ส่งสลิปการจองเดิม
+              <Receipt /> {t('book.payMore')}
             </Button>
           </div>
         </div>
         <div className='mt-6 flex flex-wrap gap-2'>
           <Pill
             value={counts.free}
-            label='โต๊ะว่าง'
+            label={t('book.pill.free')}
             tone='text-emerald-600 dark:text-emerald-400'
           />
           <Pill
             value={counts.held}
-            label='กำลังจอง'
+            label={t('book.pill.held')}
             tone='text-amber-600 dark:text-amber-400'
           />
-          <Pill value={counts.booked} label='จองแล้ว' />
-          <Pill value={counts.total} label='ทั้งหมด' />
-          <Pill value={zones.length} label='โซน' />
+          <Pill value={counts.booked} label={t('book.pill.booked')} />
+          <Pill value={counts.total} label={t('book.pill.total')} />
+          <Pill value={zones.length} label={t('book.pill.zones')} />
         </div>
         {canBook && !isOpen && (
           <p className='mt-4 rounded-lg bg-amber-500/15 px-3 py-2 text-sm text-amber-800 dark:text-amber-300'>
-            งานนี้ยังไม่เปิดให้จอง ดูผังได้อย่างเดียว
+            {t('book.notOpenBanner')}
           </p>
         )}
         {!canBook && (
           <div className='mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-primary/10 px-3 py-2 text-sm'>
             <Store className='size-4 shrink-0' />
-            <span className='flex-1'>แตะโลโก้ร้านในผังเพื่อดูชื่อร้าน</span>
+            <span className='flex-1'>{t('book.viewHint')}</span>
             <Button asChild size='sm'>
               <Link to='/book/$slug' params={{ slug: event.slug }}>
-                <Ticket /> ไปหน้าจองโต๊ะ
+                <Ticket /> {t('book.goBook')}
               </Link>
             </Button>
           </div>
@@ -231,14 +226,14 @@ function BookingView({
       {/* zone filter */}
       <section className='grid gap-3'>
         <div className='flex items-center justify-between'>
-          <h2 className='text-lg font-semibold'>เลือกโซน</h2>
+          <h2 className='text-lg font-semibold'>{t('book.pickZone')}</h2>
           {activeZone && (
             <button
               type='button'
               className='text-sm text-muted-foreground underline'
               onClick={() => setActiveZone(null)}
             >
-              แสดงทุกโซน
+              {t('book.allZones')}
             </button>
           )}
         </div>
@@ -259,7 +254,7 @@ function BookingView({
         <div className='flex min-w-0 flex-col gap-3'>
           <div className='flex flex-wrap items-center justify-between gap-2'>
             <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
-              <h2 className='text-lg font-semibold'>ผังโต๊ะ</h2>
+              <h2 className='text-lg font-semibold'>{t('book.plan')}</h2>
               <LastUpdated at={dataUpdatedAt} connected={connected} />
             </div>
             <PlanLegend readOnly={!canBook} />
@@ -308,10 +303,9 @@ function BookingView({
                   {selectedTables.map((t) => t.code).join(', ')}
                 </div>
                 <div className='text-xl font-bold tabular-nums'>
-                  ฿
-                  {selectedTables
-                    .reduce((s, t) => s + priceOf(t, zones), 0)
-                    .toLocaleString('th-TH')}
+                  {money(
+                    selectedTables.reduce((s, tb) => s + priceOf(tb, zones), 0)
+                  )}
                 </div>
               </div>
               <Button
@@ -319,7 +313,7 @@ function BookingView({
                 onClick={() => setCheckout(true)}
                 disabled={!isOpen}
               >
-                จอง {selectedTables.length} โต๊ะ
+                {t('book.bookN', { n: selectedTables.length })}
               </Button>
             </div>
           </div>
@@ -339,10 +333,8 @@ function BookingView({
       <Dialog open={slipOpen} onOpenChange={setSlipOpen}>
         <DialogContent className='sm:max-w-md'>
           <DialogHeader>
-            <DialogTitle>ชำระเพิ่ม / ส่งสลิปการจองเดิม</DialogTitle>
-            <DialogDescription>
-              ใช้เลขจองและเบอร์โทรที่กรอกตอนจอง
-            </DialogDescription>
+            <DialogTitle>{t('book.payMore')}</DialogTitle>
+            <DialogDescription>{t('book.lookupDesc')}</DialogDescription>
           </DialogHeader>
           <LookupForm onFound={() => setSlipOpen(false)} />
         </DialogContent>

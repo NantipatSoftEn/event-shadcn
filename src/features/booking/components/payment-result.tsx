@@ -8,19 +8,19 @@ import {
   Wallet,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useI18n } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
 import type { SlipCheck } from '../api'
 import { dueText, payLink, summarize } from '../payment'
 import { SlipForm } from './slip-form'
 
-const baht = (n: number) => n.toLocaleString('th-TH')
-
 /** The customer's pay page link with a copy button. */
 export function PayLinkBox({ token }: { token: string }) {
   const url = payLink(window.location.origin, token)
+  const { t } = useI18n()
   return (
     <div className='grid gap-2 rounded-xl border bg-muted/40 p-3 text-start text-sm'>
-      <div className='font-medium'>ลิงก์ชำระเพิ่ม / ดูสถานะการชำระ</div>
+      <div className='font-medium'>{t('pr.linkTitle')}</div>
       <div className='font-mono text-xs break-all text-muted-foreground'>
         {url}
       </div>
@@ -33,22 +33,19 @@ export function PayLinkBox({ token }: { token: string }) {
           onClick={() =>
             navigator.clipboard
               .writeText(url)
-              .then(() => toast.success('คัดลอกลิงก์แล้ว'))
-              .catch(() => toast.error('คัดลอกไม่ได้'))
+              .then(() => toast.success(t('pr.linkCopied')))
+              .catch(() => toast.error(t('copyFailed')))
           }
         >
-          <Copy /> คัดลอกลิงก์
+          <Copy /> {t('pr.copyLink')}
         </Button>
         <Button asChild size='sm' variant='ghost' className='rounded-full'>
           <a href={url} target='_blank' rel='noreferrer'>
-            <ExternalLink /> เปิด
+            <ExternalLink /> {t('pr.open')}
           </a>
         </Button>
       </div>
-      <p className='text-xs text-muted-foreground'>
-        เก็บลิงก์นี้ไว้ ใช้โอนส่วนที่เหลือและดูประวัติการชำระ
-        (อย่าส่งต่อให้คนอื่น)
-      </p>
+      <p className='text-xs text-muted-foreground'>{t('pr.linkKeep')}</p>
     </div>
   )
 }
@@ -84,6 +81,7 @@ export function PaymentResult({
   description?: (text: string) => React.ReactNode
   onClose: () => void
 }) {
+  const { t, money, locale, server } = useI18n()
   const [check, setCheck] = useState(initial)
   const [more, setMore] = useState(false)
   const p = check?.payment ?? null
@@ -99,7 +97,8 @@ export function PaymentResult({
   const partial = status === 'partially_paid'
   const belowMin = !rejected && status === 'pending_payment' && s.paid > 0
   const overpaid = status === 'awaiting_review' && s.overpaid > 0
-  const due = dueText(p ? p.due_at : dueAt)
+  const due = dueText(p ? p.due_at : dueAt, locale)
+  const msg = server(check?.message)
   const failed = cancelled || rejected
   const unpaid = noSlip && !check
   const attemptsLeft =
@@ -108,46 +107,41 @@ export function PaymentResult({
       : null
 
   const [heading, desc] = confirmed
-    ? ['ยืนยันการจองแล้ว', 'ชำระครบแล้ว โต๊ะเป็นของคุณ']
+    ? [t('pr.confirmed.h'), t('pr.confirmed.d')]
     : cancelled
-      ? [
-          'การจองถูกยกเลิก',
-          `${check!.message} ส่งสลิปไม่ผ่านครบ 3 ครั้ง ระบบจึงยกเลิกการจองและปล่อยโต๊ะแล้ว ถ้ายังต้องการโต๊ะ กรุณาจองใหม่`,
-        ]
+      ? [t('pr.cancelled.h'), t('pr.cancelled.d', { msg })]
       : rejected
-        ? [
-            'สลิปไม่ผ่านการตรวจ',
-            'ส่งสลิปใหม่ได้เลย ระหว่างนี้โต๊ะยังล็อกไว้ให้คุณ',
-          ]
+        ? [t('pr.rejected.h'), t('pr.rejected.d')]
         : partial
           ? [
-              'ชำระขั้นต่ำแล้ว โต๊ะล็อกไว้ให้คุณ',
-              `ชำระส่วนที่เหลือ ${baht(s.remaining)} บาท${due ? ` ภายใน ${due}` : ''} แล้วระบบจะยืนยันการจองให้`,
+              t('pr.partial.h'),
+              due
+                ? t('pr.partial.dDue', { amount: money(s.remaining), due })
+                : t('pr.partial.d', { amount: money(s.remaining) }),
             ]
           : belowMin
             ? [
-                `ได้รับแล้ว ${baht(s.paid)} บาท`,
-                `ยังขาดอีก ${baht(s.shortOfMin)} บาท ถึงขั้นต่ำ ${baht(s.minAmount)} บาท โอนเพิ่มได้ผ่านลิงก์ด้านล่าง`,
+                t('pr.belowMin.h', { paid: money(s.paid) }),
+                t('pr.belowMin.d', {
+                  short: money(s.shortOfMin),
+                  min: money(s.minAmount),
+                }),
               ]
             : overpaid
               ? [
-                  'ได้รับเงินแล้ว รอผู้จัดตรวจ',
-                  `ยอดที่โอนเกินยอดที่ต้องชำระ ${baht(s.overpaid)} บาท ผู้จัดจะตรวจและติดต่อคืนส่วนเกิน`,
+                  t('pr.overpaid.h'),
+                  t('pr.overpaid.d', { amount: money(s.overpaid) }),
                 ]
               : unpaid
                 ? [
-                    'จองเรียบร้อย รอชำระเงิน',
-                    `โอนเงิน ${baht(s.total)} บาท แล้วแนบสลิปผ่านลิงก์ด้านล่างได้เลย${due ? ` (ชำระครบภายใน ${due})` : ''} เราส่งลิงก์นี้ไปทางอีเมลของคุณด้วย`,
+                    t('pr.unpaid.h'),
+                    due
+                      ? t('pr.unpaid.dDue', { amount: money(s.total), due })
+                      : t('pr.unpaid.d', { amount: money(s.total) }),
                   ]
                 : check?.result === 'failed'
-                  ? [
-                      'ส่งการจองเรียบร้อย',
-                      `สลิปยังไม่ผ่าน: ${check.message} ผู้จัดจะตรวจอีกครั้ง ระหว่างนี้โต๊ะยังล็อกไว้ให้คุณ`,
-                    ]
-                  : [
-                      'ส่งการจองเรียบร้อย',
-                      'ผู้จัดจะตรวจสลิปและยืนยันการจองให้ ระหว่างนี้โต๊ะถูกล็อกไว้ให้คุณแล้ว',
-                    ]
+                  ? [t('pr.sent.h'), t('pr.failed.d', { msg })]
+                  : [t('pr.sent.h'), t('pr.waiting.d')]
 
   const Icon = failed
     ? CircleAlert
@@ -172,14 +166,17 @@ export function PaymentResult({
       {title(heading)}
       {description(desc)}
       <div className='rounded-xl border bg-muted/40 px-6 py-3'>
-        <div className='text-xs text-muted-foreground'>เลขจองของคุณ</div>
+        <div className='text-xs text-muted-foreground'>{t('pr.bookingNo')}</div>
         <div className='font-mono text-2xl font-bold'>{bookingNo}</div>
         <div className='text-sm text-muted-foreground'>
-          ยอด {baht(s.total)} บาท
+          {t('pr.total', { total: money(s.total) })}
           {s.paid > 0 && !confirmed && (
             <>
-              {' '}
-              · ชำระแล้ว {baht(s.paid)} · คงเหลือ {baht(s.remaining)}
+              {' · '}
+              {t('pr.paidLeft', {
+                paid: money(s.paid),
+                left: money(s.remaining),
+              })}
             </>
           )}
         </div>
@@ -196,8 +193,8 @@ export function PaymentResult({
             initialFailure={
               rejected
                 ? attemptsLeft != null
-                  ? `${check?.message} (ส่งได้อีก ${attemptsLeft} ครั้ง)`
-                  : check?.message
+                  ? t('pr.attemptsLeft', { msg, n: attemptsLeft })
+                  : msg
                 : undefined
             }
             onDone={(c) => {
@@ -213,7 +210,7 @@ export function PaymentResult({
           className='rounded-full'
           onClick={() => setMore(true)}
         >
-          <Wallet /> {unpaid ? 'แนบสลิปตอนนี้' : 'ชำระส่วนที่เหลือตอนนี้'}
+          <Wallet /> {unpaid ? t('pr.attachNow') : t('pr.payRestNow')}
         </Button>
       )}
       <Button
@@ -221,7 +218,7 @@ export function PaymentResult({
         className='mt-2 rounded-full px-8'
         onClick={onClose}
       >
-        {showForm ? 'ปิด แล้วชำระทีหลังผ่านลิงก์' : 'เสร็จสิ้น'}
+        {showForm ? t('pr.closeLater') : t('pr.done')}
       </Button>
     </div>
   )

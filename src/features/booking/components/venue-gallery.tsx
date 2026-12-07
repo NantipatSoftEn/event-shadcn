@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, MapPin } from 'lucide-react'
+import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
@@ -14,6 +15,7 @@ type Props = { photos: string[]; venue: string | null }
 /** Venue photos on the booking page: a strip of up to 5, tap one to view it large. */
 export function VenueGallery({ photos, venue }: Props) {
   const [open, setOpen] = useState<number | null>(null)
+  const { t } = useI18n()
   if (!photos.length) return null
   const go = (d: -1 | 1) =>
     setOpen((i) => (i === null ? i : (i + d + photos.length) % photos.length))
@@ -21,7 +23,7 @@ export function VenueGallery({ photos, venue }: Props) {
   return (
     <section className='grid gap-3'>
       <h2 className='flex items-center gap-2 text-lg font-semibold'>
-        <MapPin className='size-5' /> สถานที่จัดงาน
+        <MapPin className='size-5' /> {t('venue.title')}
         {venue && (
           <span className='font-normal text-muted-foreground'>· {venue}</span>
         )}
@@ -40,15 +42,17 @@ export function VenueGallery({ photos, venue }: Props) {
 
       <Dialog open={open !== null} onOpenChange={(o) => !o && setOpen(null)}>
         <DialogContent className='max-w-4xl p-2 sm:max-w-4xl'>
-          <DialogTitle className='sr-only'>รูปสถานที่จัดงาน</DialogTitle>
+          <DialogTitle className='sr-only'>
+            {t('venue.dialogTitle')}
+          </DialogTitle>
           <DialogDescription className='sr-only'>
-            รูปที่ {(open ?? 0) + 1} จาก {photos.length}
+            {t('venue.photoOf', { i: (open ?? 0) + 1, n: photos.length })}
           </DialogDescription>
           {open !== null && (
             <div className='relative'>
               <img
                 src={photos[open]}
-                alt={`รูปสถานที่ ${open + 1}`}
+                alt={t('venue.photoAlt', { i: open + 1 })}
                 className='max-h-[80svh] w-full rounded-md object-contain'
               />
               {photos.length > 1 && (
@@ -56,7 +60,7 @@ export function VenueGallery({ photos, venue }: Props) {
                   <Button
                     size='icon'
                     variant='secondary'
-                    aria-label='รูปก่อนหน้า'
+                    aria-label={t('venue.prev')}
                     className='absolute top-1/2 left-2 -translate-y-1/2 rounded-full'
                     onClick={() => go(-1)}
                   >
@@ -65,7 +69,7 @@ export function VenueGallery({ photos, venue }: Props) {
                   <Button
                     size='icon'
                     variant='secondary'
-                    aria-label='รูปถัดไป'
+                    aria-label={t('venue.next')}
                     className='absolute top-1/2 right-2 -translate-y-1/2 rounded-full'
                     onClick={() => go(1)}
                   >
@@ -95,6 +99,7 @@ function Thumb({
   onOpen: (i: number) => void
   className?: string
 }) {
+  const { t } = useI18n()
   return (
     <button
       type='button'
@@ -106,7 +111,7 @@ function Thumb({
     >
       <img
         src={url}
-        alt={`รูปสถานที่ ${index + 1}`}
+        alt={t('venue.photoAlt', { i: index + 1 })}
         loading='lazy'
         className='size-full object-cover transition-transform duration-300 hover:scale-105'
       />

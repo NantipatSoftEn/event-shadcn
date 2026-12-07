@@ -5,6 +5,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query'
+import type { Locale } from '@/lib/i18n/locales'
 import { supabase, unwrap } from '@/lib/supabase'
 import type {
   BookingStatus,
@@ -419,6 +420,19 @@ export const useUpdateBookingEmail = () =>
       await supabase
         .from('bookings')
         .update({ email: a.email })
+        .eq('id', a.bookingId)
+        .select('id')
+    ) as { id: string }[]
+    if (!rows.length) throw new Error('ไม่มีสิทธิ์แก้ไขการจองนี้')
+  })
+
+/** Admin changes the language of the customer's emails (th / en / zh-Hant). */
+export const useUpdateBookingLocale = () =>
+  useBookingMutation(async (a: { bookingId: string; locale: Locale }) => {
+    const rows = unwrap(
+      await supabase
+        .from('bookings')
+        .update({ locale: a.locale })
         .eq('id', a.bookingId)
         .select('id')
     ) as { id: string }[]

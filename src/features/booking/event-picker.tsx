@@ -1,6 +1,5 @@
-import { format } from 'date-fns'
 import { Link, Navigate } from '@tanstack/react-router'
-import { th } from 'date-fns/locale'
+import { useI18n } from '@/lib/i18n'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPage } from '@/features/events/components/admin-page'
 import { useOpenEvents } from './api'
@@ -8,10 +7,7 @@ import { BookingHeader } from './components/booking-header'
 
 type PickerMode = 'book' | 'staff'
 
-const TITLE: Record<PickerMode, string> = {
-  book: 'เลือกงานที่จะจองโต๊ะ',
-  staff: 'เลือกงานที่จะจองโต๊ะให้ลูกค้า',
-}
+const STAFF_TITLE = 'เลือกงานที่จะจองโต๊ะให้ลูกค้า'
 
 /** Link (or redirect) to one event in the page this picker leads to. */
 function EventLink({
@@ -45,6 +41,7 @@ function EventLink({
  */
 export function EventPicker({ mode = 'book' }: { mode?: PickerMode }) {
   const { data: events, isLoading } = useOpenEvents()
+  const { t, date } = useI18n()
   if (isLoading) return <Skeleton className='m-8 h-40' />
   const open = events?.filter((e) => e.status === 'open') ?? []
   if (open.length === 1) {
@@ -56,7 +53,7 @@ export function EventPicker({ mode = 'book' }: { mode?: PickerMode }) {
   const list = (
     <div className='grid gap-4'>
       {events?.length === 0 && (
-        <p className='text-muted-foreground'>ตอนนี้ยังไม่มีงานที่เปิดจอง</p>
+        <p className='text-muted-foreground'>{t('picker.none')}</p>
       )}
       {events?.map((e) => (
         <EventLink
@@ -67,10 +64,9 @@ export function EventPicker({ mode = 'book' }: { mode?: PickerMode }) {
         >
           <div className='text-xl font-bold'>{e.name}</div>
           <div className='text-sm text-muted-foreground'>
-            {e.starts_at &&
-              format(new Date(e.starts_at), 'd MMMM yyyy', { locale: th })}
+            {e.starts_at && date(e.starts_at, 'date')}
             {e.venue && ` · ${e.venue}`}
-            {e.status !== 'open' && ' · ปิดจองแล้ว'}
+            {e.status !== 'open' && ` · ${t('picker.closed')}`}
           </div>
         </EventLink>
       ))}
@@ -78,7 +74,7 @@ export function EventPicker({ mode = 'book' }: { mode?: PickerMode }) {
   )
   if (mode === 'staff')
     return (
-      <AdminPage title='จองโต๊ะ' desc={TITLE.staff}>
+      <AdminPage title='จองโต๊ะ' desc={STAFF_TITLE}>
         <div className='max-w-2xl'>{list}</div>
       </AdminPage>
     )
@@ -86,7 +82,7 @@ export function EventPicker({ mode = 'book' }: { mode?: PickerMode }) {
     <div className='min-h-svh bg-background'>
       <BookingHeader />
       <main className='mx-auto grid max-w-2xl gap-4 px-4 py-12'>
-        <h1 className='text-3xl font-extrabold'>{TITLE[mode]}</h1>
+        <h1 className='text-3xl font-extrabold'>{t('picker.title')}</h1>
         {list}
       </main>
     </div>

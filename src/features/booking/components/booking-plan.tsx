@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Eraser, Maximize, ZoomIn, ZoomOut } from 'lucide-react'
+import { useI18n } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -48,6 +49,7 @@ export function BookingPlan({
   logos,
   readOnly,
 }: Props) {
+  const { t, money } = useI18n()
   const W = event.canvas_width
   const H = event.canvas_height
   const box = useRef<HTMLDivElement>(null)
@@ -111,7 +113,7 @@ export function BookingPlan({
           height={vh * z}
           viewBox={`${minX} ${minY} ${vw} ${vh}`}
           role='group'
-          aria-label={`ผัง ${event.name}`}
+          aria-label={t('plan.aria', { name: event.name })}
           className='block select-none'
         >
           <defs>
@@ -147,51 +149,54 @@ export function BookingPlan({
           {shapes.map((s) => (
             <ShapeSvg key={s.id} shape={s} />
           ))}
-          {tables.map((t) => {
-            const zone = t.zone_id ? zoneById.get(t.zone_id) : undefined
-            const free = t.status === 'available'
-            const mine = selected.has(t.id)
-            const dim = activeZone !== null && t.zone_id !== activeZone
+          {tables.map((tb) => {
+            const zone = tb.zone_id ? zoneById.get(tb.zone_id) : undefined
+            const free = tb.status === 'available'
+            const mine = selected.has(tb.id)
+            const dim = activeZone !== null && tb.zone_id !== activeZone
             const fill = mine
               ? zone?.color
-              : t.status === 'booked'
+              : tb.status === 'booked'
                 ? '#71717a'
                 : free
                   ? zone?.color
                   : 'url(#bk-hatch)'
             const fs = Math.max(
               9,
-              Math.min(t.h * 0.4, (t.w / Math.max(t.code.length, 2)) * 1.45)
+              Math.min(tb.h * 0.4, (tb.w / Math.max(tb.code.length, 2)) * 1.45)
             )
-            const price = t.price_override ?? zone?.price ?? 0
-            const booked = t.status === 'booked'
-            const shop = booked ? logos?.get(t.id) : undefined
-            const r = Math.min(7, t.h / 5)
+            const price = tb.price_override ?? zone?.price ?? 0
+            const booked = tb.status === 'booked'
+            const shop = booked ? logos?.get(tb.id) : undefined
+            const r = Math.min(7, tb.h / 5)
             // free tables are picked (not in view-only mode); a shop's table opens its popup
             const pickable = free && !readOnly
             const tappable = pickable || !!shop
             const activate = () => {
-              if (pickable) onToggle(t)
-              else if (shop) setShopOf(t)
+              if (pickable) onToggle(tb)
+              else if (shop) setShopOf(tb)
             }
             const label =
-              t.status === 'booked'
-                ? 'จองแล้ว'
-                : t.status === 'held'
-                  ? 'มีคนกำลังจอง'
-                  : t.status === 'blocked'
-                    ? 'ไม่เปิดจอง'
-                    : `฿${price.toLocaleString('th-TH')}`
+              tb.status === 'booked'
+                ? t('plan.booked')
+                : tb.status === 'held'
+                  ? t('plan.held')
+                  : tb.status === 'blocked'
+                    ? t('plan.blocked')
+                    : money(price)
             return (
               <g
-                key={t.id}
+                key={tb.id}
                 role={shop || readOnly ? 'button' : 'checkbox'}
                 aria-checked={shop || readOnly ? undefined : mine}
                 aria-disabled={!tappable}
                 aria-label={
                   shop
-                    ? `${t.code} ${shop.shopName ?? 'ร้านค้า'} ดูร้าน`
-                    : `${t.code} ${label}`
+                    ? t('plan.viewShopAria', {
+                        code: tb.code,
+                        shop: shop.shopName ?? t('plan.shop'),
+                      })
+                    : `${tb.code} ${label}`
                 }
                 tabIndex={tappable && !dim ? 0 : -1}
                 onClick={activate}
@@ -214,14 +219,17 @@ export function BookingPlan({
               >
                 <title>
                   {shop
-                    ? `${t.code} · ${shop.shopName ?? 'ร้านค้า'} · แตะเพื่อดูร้าน`
-                    : `${t.code} · ${zone?.name ?? ''} · ${label}`}
+                    ? t('plan.shopTitle', {
+                        code: tb.code,
+                        shop: shop.shopName ?? t('plan.shop'),
+                      })
+                    : `${tb.code} · ${zone?.name ?? ''} · ${label}`}
                 </title>
                 <rect
-                  x={t.x}
-                  y={t.y}
-                  width={t.w}
-                  height={t.h}
+                  x={tb.x}
+                  y={tb.y}
+                  width={tb.w}
+                  height={tb.h}
                   rx={r}
                   fill={fill ?? '#64748b'}
                   stroke={mine ? GOLD : 'transparent'}
@@ -229,27 +237,27 @@ export function BookingPlan({
                 />
                 {
                   <text
-                    x={t.x + t.w / 2}
-                    y={t.y + t.h / 2}
+                    x={tb.x + tb.w / 2}
+                    y={tb.y + tb.h / 2}
                     dominantBaseline='central'
                     textAnchor='middle'
                     fontSize={fs}
                     fontWeight={700}
                     fill={
-                      t.status === 'held' || t.status === 'blocked'
+                      tb.status === 'held' || tb.status === 'blocked'
                         ? '#3f3f46'
                         : '#fff'
                     }
                     pointerEvents='none'
                   >
-                    {t.code}
+                    {tb.code}
                   </text>
                 }
                 {mine && (
                   <g pointerEvents='none'>
-                    <circle cx={t.x + t.w} cy={t.y} r={11} fill={GOLD} />
+                    <circle cx={tb.x + tb.w} cy={tb.y} r={11} fill={GOLD} />
                     <path
-                      d={`M${t.x + t.w - 5} ${t.y}l3.5 3.5l6-7`}
+                      d={`M${tb.x + tb.w - 5} ${tb.y}l3.5 3.5l6-7`}
                       stroke='#fff'
                       strokeWidth={2.6}
                       fill='none'
@@ -262,17 +270,17 @@ export function BookingPlan({
             )
           })}
           {/* shop logos: a round badge bigger than the table, centered on it over the code, drawn over everything */}
-          {tables.map((t) => {
-            const shop = t.status === 'booked' ? logos?.get(t.id) : undefined
-            const pin = pins.get(t.id)
+          {tables.map((tb) => {
+            const shop = tb.status === 'booked' ? logos?.get(tb.id) : undefined
+            const pin = pins.get(tb.id)
             if (!shop || !pin) return null
-            const dim = activeZone !== null && t.zone_id !== activeZone
+            const dim = activeZone !== null && tb.zone_id !== activeZone
             const { cx, cy, rad } = pin
             const img = rad * 1.64
             return (
               <g
-                key={`logo-${t.id}`}
-                onClick={() => setShopOf(t)}
+                key={`logo-${tb.id}`}
+                onClick={() => setShopOf(tb)}
                 aria-hidden
                 style={{
                   cursor: 'pointer',
@@ -280,8 +288,13 @@ export function BookingPlan({
                   transition: 'opacity .2s',
                 }}
               >
-                <title>{`${t.code} · ${shop.shopName ?? 'ร้านค้า'} · แตะเพื่อดูร้าน`}</title>
-                <clipPath id={`bk-logo-${t.id}`}>
+                <title>
+                  {t('plan.shopTitle', {
+                    code: tb.code,
+                    shop: shop.shopName ?? t('plan.shop'),
+                  })}
+                </title>
+                <clipPath id={`bk-logo-${tb.id}`}>
                   <circle cx={cx} cy={cy} r={rad - 2.5} />
                 </clipPath>
                 <circle
@@ -300,7 +313,7 @@ export function BookingPlan({
                   width={img}
                   height={img}
                   preserveAspectRatio='xMidYMid meet'
-                  clipPath={`url(#bk-logo-${t.id})`}
+                  clipPath={`url(#bk-logo-${tb.id})`}
                 />
               </g>
             )
@@ -315,7 +328,7 @@ export function BookingPlan({
           onClick={onClear}
         >
           <Eraser />
-          เคลียร์ที่เลือก ({selected.size})
+          {t('plan.clearPicked', { n: selected.size })}
         </Button>
       )}
       <ShopDialog
@@ -332,7 +345,7 @@ export function BookingPlan({
           size='icon'
           variant='secondary'
           className='size-9 shadow'
-          aria-label='ซูมเข้า'
+          aria-label={t('plan.zoomIn')}
           onClick={() => setZoom(Math.min(3, z * 1.25))}
         >
           <ZoomIn />
@@ -341,7 +354,7 @@ export function BookingPlan({
           size='icon'
           variant='secondary'
           className='size-9 shadow'
-          aria-label='ซูมออก'
+          aria-label={t('plan.zoomOut')}
           onClick={() => setZoom(Math.max(0.2, z / 1.25))}
         >
           <ZoomOut />
@@ -350,7 +363,7 @@ export function BookingPlan({
           size='icon'
           variant='secondary'
           className='size-9 shadow'
-          aria-label='ดูทั้งผัง'
+          aria-label={t('plan.fit')}
           onClick={fit}
         >
           <Maximize />
@@ -383,32 +396,33 @@ function ShopDialog({
   zoneName?: string
   onClose: () => void
 }) {
+  const { t } = useI18n()
   // keep the last shop while the dialog animates closed
   const [last, setLast] = useState<BoothTable | null>(table)
   if (table && table !== last) setLast(table)
-  const t = table ?? last
-  const shop = t ? logos?.get(t.id) : undefined
+  const tb = table ?? last
+  const shop = tb ? logos?.get(tb.id) : undefined
   // every table of the same booking, so the popup lists the shop's whole spot
-  const codes = t
+  const codes = tb
     ? tables
         .filter((o) => {
           const s = logos?.get(o.id)
           return (
-            o.id === t.id || (!!s?.bookingId && s.bookingId === shop?.bookingId)
+            o.id === tb.id ||
+            (!!s?.bookingId && s.bookingId === shop?.bookingId)
           )
         })
         .map((o) => o.code)
         .sort((a, b) => a.localeCompare(b, 'th', { numeric: true }))
     : []
-  const name = shop?.shopName ?? 'ร้านค้า'
+  const name = shop?.shopName ?? t('plan.shop')
   return (
     <Dialog open={!!table} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className='sm:max-w-sm'>
         <DialogHeader className='items-center text-center sm:text-center'>
           <DialogTitle className='text-xl'>{name}</DialogTitle>
           <DialogDescription>
-            {'โต๊ะ '}
-            {codes.join(', ')}
+            {t('plan.tables', { codes: codes.join(', ') })}
             {zoneName ? ` · ${zoneName}` : ''}
           </DialogDescription>
         </DialogHeader>
@@ -416,7 +430,7 @@ function ShopDialog({
           <div className='mx-auto flex aspect-square w-full max-w-64 items-center justify-center overflow-hidden rounded-xl border bg-white p-3'>
             <img
               src={shop.url}
-              alt={`โลโก้ ${name}`}
+              alt={t('book.logoAlt', { name })}
               className='max-h-full max-w-full object-contain'
             />
           </div>
@@ -427,6 +441,7 @@ function ShopDialog({
 }
 
 export function PlanLegend({ readOnly }: { readOnly?: boolean }) {
+  const { t } = useI18n()
   const item = (swatch: React.ReactNode, label: string) => (
     <span className='flex items-center gap-1.5'>
       {swatch}
@@ -437,17 +452,20 @@ export function PlanLegend({ readOnly }: { readOnly?: boolean }) {
     <div className='flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-muted-foreground'>
       {item(
         <span className='size-3.5 rounded bg-gradient-to-br from-rose-500 via-amber-500 to-sky-500' />,
-        'ว่าง (สีตามโซน)'
+        t('legend.free')
       )}
       {!readOnly &&
         item(
           <span className='size-3.5 rounded bg-rose-500 ring-2 ring-[#f5b301] ring-offset-1 ring-offset-background' />,
-          'ที่คุณเลือก'
+          t('legend.mine')
         )}
-      {item(<span className='size-3.5 rounded bg-zinc-500/50' />, 'จองแล้ว')}
+      {item(
+        <span className='size-3.5 rounded bg-zinc-500/50' />,
+        t('legend.booked')
+      )}
       {item(
         <span className='size-3.5 rounded bg-[repeating-linear-gradient(45deg,#a1a1aa_0_3px,#e4e4e7_3px_6px)]' />,
-        'มีคนกำลังจอง / ไม่เปิดจอง'
+        t('legend.heldBlocked')
       )}
     </div>
   )

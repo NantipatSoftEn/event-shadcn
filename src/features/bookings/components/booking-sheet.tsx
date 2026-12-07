@@ -18,10 +18,24 @@ import {
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import {
+  LOCALE_NAME_TH,
+  LOCALE_SHORT,
+  LOCALES,
+  type Locale,
+  toLocale,
+} from '@/lib/i18n/locales'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import {
   Sheet,
   SheetContent,
@@ -43,6 +57,7 @@ import {
   useDiscardSlip,
   useRejectSlip,
   useUpdateBookingEmail,
+  useUpdateBookingLocale,
   useUpdateBookingLogo,
 } from '@/features/events/data/api'
 import {
@@ -99,6 +114,7 @@ export function BookingSheet({
                   status={b.status}
                   label={bookingStatusLabel[b.status]}
                 />
+                <LocaleBadge locale={toLocale(b.locale)} />
               </SheetTitle>
               <SheetDescription>
                 {b.event?.name} · จองเมื่อ {dt(b.created_at)}
@@ -157,6 +173,10 @@ export function BookingSheet({
                 <dt className='text-muted-foreground'>อีเมล</dt>
                 <dd>
                   <EmailField key={b.id} booking={b} />
+                </dd>
+                <dt className='text-muted-foreground'>ภาษาลูกค้า</dt>
+                <dd>
+                  <LocaleField booking={b} />
                 </dd>
                 {b.customer_note && (
                   <>
@@ -817,6 +837,68 @@ function EmailStatusBox({ booking: b }: { booking: BookingWithDetails }) {
       {st === 'failed' && b.confirmation_email_error && (
         <p className='text-destructive'>{b.confirmation_email_error}</p>
       )}
+    </div>
+  )
+}
+
+/** TH / EN / 繁中: the language the customer booked in (their emails use it). */
+function LocaleBadge({ locale }: { locale: Locale }) {
+  return (
+    <span
+      title={`ลูกค้าใช้ภาษา${LOCALE_NAME_TH[locale]}`}
+      className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-xs font-semibold ${
+        locale === 'th'
+          ? 'text-muted-foreground'
+          : 'border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-400'
+      }`}
+    >
+      {LOCALE_SHORT[locale]}
+    </span>
+  )
+}
+
+/** The customer's language, changeable: emails (and "ส่งอีเมลอีกครั้ง") go out in it. */
+function LocaleField({ booking: b }: { booking: BookingWithDetails }) {
+  const update = useUpdateBookingLocale()
+  const current = toLocale(b.locale)
+  return (
+    <div className='grid gap-1'>
+      <Select
+        value={current}
+        disabled={update.isPending}
+        onValueChange={(v) => {
+          const locale = toLocale(v)
+          if (locale === current) return
+          update.mutate(
+            { bookingId: b.id, locale },
+            {
+              onSuccess: () =>
+                toast.success(
+                  `เปลี่ยนภาษาอีเมลเป็น${LOCALE_NAME_TH[locale]}แล้ว`
+                ),
+              onError: (e) => toast.error(`เปลี่ยนภาษาไม่สำเร็จ: ${e.message}`),
+            }
+          )
+        }}
+      >
+        <SelectTrigger
+          size='sm'
+          className='h-7 w-44'
+          aria-label='ภาษาของลูกค้า'
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {LOCALES.map((l) => (
+            <SelectItem key={l} value={l}>
+              {LOCALE_SHORT[l]} · {LOCALE_NAME_TH[l]}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p className='text-xs text-muted-foreground'>
+        อีเมลถึงลูกค้าจะส่งเป็นภาษานี้
+      </p>
     </div>
   )
 }

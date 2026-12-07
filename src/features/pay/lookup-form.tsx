@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Loader2, Search } from 'lucide-react'
+import { useI18n } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -12,12 +13,13 @@ export function LookupForm({ onFound }: { onFound?: () => void }) {
   const [tel, setTel] = useState('')
   const [error, setError] = useState<string | null>(null)
   const lookup = useLookupBooking()
+  const { t, server } = useI18n()
   const navigate = useNavigate()
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
-    if (!no.trim() || !tel.trim()) return setError('กรอกเลขจองและเบอร์โทร')
+    if (!no.trim() || !tel.trim()) return setError(t('lk.fill'))
     lookup.mutate(
       { bookingNo: no, phone: tel.replace(/[\s-]/g, '') },
       {
@@ -25,7 +27,7 @@ export function LookupForm({ onFound }: { onFound?: () => void }) {
           onFound?.()
           navigate({ to: '/pay/$token', params: { token } })
         },
-        onError: (err) => setError(err.message),
+        onError: (err) => setError(server(err.message)),
       }
     )
   }
@@ -34,7 +36,7 @@ export function LookupForm({ onFound }: { onFound?: () => void }) {
     <form onSubmit={submit} className='grid gap-3'>
       <div className='grid grid-cols-2 gap-3'>
         <div className='grid gap-2'>
-          <Label htmlFor='lk-no'>เลขจอง</Label>
+          <Label htmlFor='lk-no'>{t('lk.no')}</Label>
           <Input
             id='lk-no'
             placeholder='MC…'
@@ -44,7 +46,7 @@ export function LookupForm({ onFound }: { onFound?: () => void }) {
           />
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='lk-tel'>เบอร์โทรที่ใช้จอง</Label>
+          <Label htmlFor='lk-tel'>{t('lk.tel')}</Label>
           <Input
             id='lk-tel'
             type='tel'
@@ -61,7 +63,7 @@ export function LookupForm({ onFound }: { onFound?: () => void }) {
       )}
       <Button type='submit' size='lg' disabled={lookup.isPending}>
         {lookup.isPending ? <Loader2 className='animate-spin' /> : <Search />}
-        ค้นหาการจอง
+        {t('lk.submit')}
       </Button>
     </form>
   )
