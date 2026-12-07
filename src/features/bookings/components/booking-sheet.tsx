@@ -425,7 +425,8 @@ function SlipCard({
               approve.mutate(
                 { slipId: slip.id },
                 {
-                  onSuccess: () => toast.success('อนุมัติสลิปแล้ว นับยอดเรียบร้อย'),
+                  onSuccess: () =>
+                    toast.success('อนุมัติสลิปแล้ว นับยอดเรียบร้อย'),
                 }
               )
             }
@@ -581,7 +582,8 @@ function LogoBox({
     update.mutate(
       { bookingId, eventId, file: f },
       {
-        onSuccess: () => toast.success(path ? 'เปลี่ยนโลโก้แล้ว' : 'อัปโหลดโลโก้แล้ว'),
+        onSuccess: () =>
+          toast.success(path ? 'เปลี่ยนโลโก้แล้ว' : 'อัปโหลดโลโก้แล้ว'),
         onError: (e) => toast.error(e.message),
       }
     )
