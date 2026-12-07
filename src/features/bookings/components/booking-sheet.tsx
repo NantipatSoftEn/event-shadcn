@@ -12,6 +12,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   ShieldQuestion,
+  UserCheck,
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -51,6 +52,7 @@ import type {
 } from '@/features/events/data/types'
 import { canChangeTables } from '../can-change'
 import { parseEmailInput } from '../email'
+import { confirmedBy } from '../confirmed-by'
 import { approvedBySlip2Go, SLIP2GO_LABEL } from '../slip2go'
 import { BookingJourney } from './booking-journey'
 import { DiscountBox } from './discount-box'
@@ -70,6 +72,7 @@ export function BookingSheet({
 }) {
   const [cancelOpen, setCancelOpen] = useState(false)
   const cancel = useCancelBooking()
+  const confirmer = b ? confirmedBy(b) : null
   const canCancel =
     b &&
     [
@@ -95,13 +98,24 @@ export function BookingSheet({
               </SheetTitle>
               <SheetDescription>
                 {b.event?.name} · จองเมื่อ {dt(b.created_at)}
-                {b.status === 'confirmed' &&
-                  approvedBySlip2Go(b.payment_slips[0]) && (
-                    <span className='mt-1 flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400'>
-                      <ShieldCheck className='size-4' />
-                      {SLIP2GO_LABEL} · {dt(b.confirmed_at)}
+                {confirmer && (
+                  <span
+                    className={
+                      confirmer.auto
+                        ? 'mt-1 flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400'
+                        : 'mt-1 flex items-center gap-1 font-medium text-sky-700 dark:text-sky-400'
+                    }
+                  >
+                    {confirmer.auto ? (
+                      <ShieldCheck className='size-4 shrink-0' />
+                    ) : (
+                      <UserCheck className='size-4 shrink-0' />
+                    )}
+                    <span className='break-all'>
+                      {confirmer.label} · {dt(b.confirmed_at)}
                     </span>
-                  )}
+                  </span>
+                )}
               </SheetDescription>
             </SheetHeader>
             <div className='grid gap-5 px-4 pb-6'>

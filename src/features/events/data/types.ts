@@ -168,6 +168,11 @@ export type Booking = {
   logo_path: string | null
   admin_note: string | null
   confirmed_at: string | null
+  /** what made it confirmed: an admin's action, the Slip2Go check, or nothing to pay; null = unknown */
+  confirmed_via: 'admin' | 'slip2go' | 'free' | null
+  /** the admin, when confirmed_via = 'admin' */
+  confirmed_by: string | null
+  confirmed_by_email: string | null
   /** confirmation email: null = not sent yet */
   confirmation_email_status: 'sent' | 'failed' | null
   confirmation_email_error: string | null
