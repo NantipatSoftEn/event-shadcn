@@ -23,6 +23,7 @@ import { Route as errors401RouteImport } from './routes/(errors)/401'
 import { Route as AdminAuthenticatedRouteRouteImport } from './routes/admin/_authenticated/route'
 import { Route as AdminAuthenticatedIndexRouteImport } from './routes/admin/_authenticated/index'
 import { Route as AdminAuthenticatedSettingsRouteRouteImport } from './routes/admin/_authenticated/settings/route'
+import { Route as AdminAuthenticatedVisitorsIndexRouteImport } from './routes/admin/_authenticated/visitors/index'
 import { Route as AdminAuthenticatedSlip2goIndexRouteImport } from './routes/admin/_authenticated/slip2go/index'
 import { Route as AdminAuthenticatedSettingsIndexRouteImport } from './routes/admin/_authenticated/settings/index'
 import { Route as AdminAuthenticatedFlowIndexRouteImport } from './routes/admin/_authenticated/flow/index'
@@ -109,6 +110,12 @@ const AdminAuthenticatedSettingsRouteRoute =
   AdminAuthenticatedSettingsRouteRouteImport.update({
     id: '/settings',
     path: '/settings',
+    getParentRoute: () => AdminAuthenticatedRouteRoute,
+  } as any)
+const AdminAuthenticatedVisitorsIndexRoute =
+  AdminAuthenticatedVisitorsIndexRouteImport.update({
+    id: '/visitors/',
+    path: '/visitors/',
     getParentRoute: () => AdminAuthenticatedRouteRoute,
   } as any)
 const AdminAuthenticatedSlip2goIndexRoute =
@@ -237,6 +244,7 @@ export interface FileRoutesByFullPath {
   '/admin/flow/': typeof AdminAuthenticatedFlowIndexRoute
   '/admin/settings/': typeof AdminAuthenticatedSettingsIndexRoute
   '/admin/slip2go/': typeof AdminAuthenticatedSlip2goIndexRoute
+  '/admin/visitors/': typeof AdminAuthenticatedVisitorsIndexRoute
   '/admin/events/$eventId/layout': typeof AdminAuthenticatedEventsEventIdLayoutRoute
   '/admin/events/$eventId/': typeof AdminAuthenticatedEventsEventIdIndexRoute
 }
@@ -267,6 +275,7 @@ export interface FileRoutesByTo {
   '/admin/flow': typeof AdminAuthenticatedFlowIndexRoute
   '/admin/settings': typeof AdminAuthenticatedSettingsIndexRoute
   '/admin/slip2go': typeof AdminAuthenticatedSlip2goIndexRoute
+  '/admin/visitors': typeof AdminAuthenticatedVisitorsIndexRoute
   '/admin/events/$eventId/layout': typeof AdminAuthenticatedEventsEventIdLayoutRoute
   '/admin/events/$eventId': typeof AdminAuthenticatedEventsEventIdIndexRoute
 }
@@ -300,6 +309,7 @@ export interface FileRoutesById {
   '/admin/_authenticated/flow/': typeof AdminAuthenticatedFlowIndexRoute
   '/admin/_authenticated/settings/': typeof AdminAuthenticatedSettingsIndexRoute
   '/admin/_authenticated/slip2go/': typeof AdminAuthenticatedSlip2goIndexRoute
+  '/admin/_authenticated/visitors/': typeof AdminAuthenticatedVisitorsIndexRoute
   '/admin/_authenticated/events/$eventId/layout': typeof AdminAuthenticatedEventsEventIdLayoutRoute
   '/admin/_authenticated/events/$eventId/': typeof AdminAuthenticatedEventsEventIdIndexRoute
 }
@@ -334,6 +344,7 @@ export interface FileRouteTypes {
     | '/admin/flow/'
     | '/admin/settings/'
     | '/admin/slip2go/'
+    | '/admin/visitors/'
     | '/admin/events/$eventId/layout'
     | '/admin/events/$eventId/'
   fileRoutesByTo: FileRoutesByTo
@@ -364,6 +375,7 @@ export interface FileRouteTypes {
     | '/admin/flow'
     | '/admin/settings'
     | '/admin/slip2go'
+    | '/admin/visitors'
     | '/admin/events/$eventId/layout'
     | '/admin/events/$eventId'
   id:
@@ -396,6 +408,7 @@ export interface FileRouteTypes {
     | '/admin/_authenticated/flow/'
     | '/admin/_authenticated/settings/'
     | '/admin/_authenticated/slip2go/'
+    | '/admin/_authenticated/visitors/'
     | '/admin/_authenticated/events/$eventId/layout'
     | '/admin/_authenticated/events/$eventId/'
   fileRoutesById: FileRoutesById
@@ -513,6 +526,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/admin/settings'
       preLoaderRoute: typeof AdminAuthenticatedSettingsRouteRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
+    }
+    '/admin/_authenticated/visitors/': {
+      id: '/admin/_authenticated/visitors/'
+      path: '/visitors'
+      fullPath: '/admin/visitors/'
+      preLoaderRoute: typeof AdminAuthenticatedVisitorsIndexRouteImport
       parentRoute: typeof AdminAuthenticatedRouteRoute
     }
     '/admin/_authenticated/slip2go/': {
@@ -668,6 +688,7 @@ interface AdminAuthenticatedRouteRouteChildren {
   AdminAuthenticatedEventsIndexRoute: typeof AdminAuthenticatedEventsIndexRoute
   AdminAuthenticatedFlowIndexRoute: typeof AdminAuthenticatedFlowIndexRoute
   AdminAuthenticatedSlip2goIndexRoute: typeof AdminAuthenticatedSlip2goIndexRoute
+  AdminAuthenticatedVisitorsIndexRoute: typeof AdminAuthenticatedVisitorsIndexRoute
   AdminAuthenticatedEventsEventIdLayoutRoute: typeof AdminAuthenticatedEventsEventIdLayoutRoute
   AdminAuthenticatedEventsEventIdIndexRoute: typeof AdminAuthenticatedEventsEventIdIndexRoute
 }
@@ -686,6 +707,7 @@ const AdminAuthenticatedRouteRouteChildren: AdminAuthenticatedRouteRouteChildren
     AdminAuthenticatedEventsIndexRoute: AdminAuthenticatedEventsIndexRoute,
     AdminAuthenticatedFlowIndexRoute: AdminAuthenticatedFlowIndexRoute,
     AdminAuthenticatedSlip2goIndexRoute: AdminAuthenticatedSlip2goIndexRoute,
+    AdminAuthenticatedVisitorsIndexRoute: AdminAuthenticatedVisitorsIndexRoute,
     AdminAuthenticatedEventsEventIdLayoutRoute:
       AdminAuthenticatedEventsEventIdLayoutRoute,
     AdminAuthenticatedEventsEventIdIndexRoute:
