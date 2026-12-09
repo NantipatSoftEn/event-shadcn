@@ -155,7 +155,7 @@ const timeFmt = new Intl.DateTimeFormat('th-TH', {
 })
 
 const WHEN_T = {
-  th: { at: '{day} เวلา {time} น.', time: '{time} น.' },
+  th: { at: '{day} เวลา {time} น.', time: '{time} น.' },
   en: { at: '{day}, {time}', time: '{time}' },
   'zh-Hant': { at: '{day} {time}', time: '{time}' },
 }
