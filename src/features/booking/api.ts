@@ -1,6 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type { Locale } from '@/lib/i18n/locales'
 import { dbError } from '@/lib/i18n/translate'
+import { LOGO_MAX_PX, LONG_CACHE, shrinkImage } from '@/lib/shrink-image'
+import { signedUrls } from '@/lib/signed-urls'
 import { supabase, unwrap } from '@/lib/supabase'
 import type {
   BookingStatus,
@@ -11,22 +13,37 @@ import type {
 } from '@/features/events/data/types'
 import { devSlipMock } from './dev-slip'
 
+/** Event columns the public pages use (leaves out the admin note and timestamps). */
+const PUBLIC_EVENT_COLS =
+  'id,name,slug,venue,starts_at,ends_at,status,hold_minutes,floorplan_url,canvas_width,canvas_height,bank_info,bank_name,bank_account_no,bank_account_name,power_fee,product_categories,contact_email,contact_line,installment_min_percent,installment_due_at,countdown_at,countdown_label,alert_text,alert_enabled,logo_url,venue_photos'
+const ZONE_COLS = 'id,event_id,name,prefix,color,price,sort_order'
+const SHAPE_COLS = 'id,event_id,kind,label,color,x,y,w,h'
+
 /** Everything a customer needs to see the plan of one event. */
 export function usePublicEvent(slug: string) {
   return useQuery({
     queryKey: ['public-event', slug],
+    // the event and its layout rarely change while someone books
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       const event = unwrap(
-        await supabase.from('events').select('*').eq('slug', slug).maybeSingle()
+        await supabase
+          .from('events')
+          .select(PUBLIC_EVENT_COLS)
+          .eq('slug', slug)
+          .maybeSingle()
       ) as McEvent | null
       if (!event) return null
       const [zones, shapes] = await Promise.all([
         supabase
           .from('zones')
-          .select('*')
+          .select(ZONE_COLS)
           .eq('event_id', event.id)
           .order('sort_order'),
-        supabase.from('layout_shapes').select('*').eq('event_id', event.id),
+        supabase
+          .from('layout_shapes')
+          .select(SHAPE_COLS)
+          .eq('event_id', event.id),
       ])
       return {
         event,
@@ -40,11 +57,12 @@ export function usePublicEvent(slug: string) {
 export function useOpenEvents() {
   return useQuery({
     queryKey: ['public-events'],
+    staleTime: 5 * 60 * 1000,
     queryFn: async () =>
       unwrap(
         await supabase
           .from('events')
-          .select('*')
+          .select(PUBLIC_EVENT_COLS)
           .in('status', ['open', 'closed'])
           .order('starts_at', { ascending: true, nullsFirst: false })
       ) as McEvent[],
@@ -139,10 +157,12 @@ export async function checkSlip(
 const extOf = (f: File) => f.name.split('.').pop()?.toLowerCase() || 'jpg'
 
 async function upload(bucket: 'slips' | 'logos', folder: string, file: File) {
+  // slips stay untouched: the slip check reads their QR code
+  if (bucket === 'logos') file = await shrinkImage(file, { max: LOGO_MAX_PX })
   const path = `${folder}/${crypto.randomUUID()}.${extOf(file)}`
   const { error } = await supabase.storage
     .from(bucket)
-    .upload(path, file, { contentType: file.type })
+    .upload(path, file, { contentType: file.type, cacheControl: LONG_CACHE })
   if (error) throw new Error(error.message)
   return path
 }
@@ -322,7 +342,8 @@ export function useBookedLogos(eventId: string, bookedKey: string) {
   return useQuery({
     queryKey: ['booked-logos', eventId, bookedKey],
     enabled: bookedKey.length > 0,
-    staleTime: 30 * 60 * 1000,
+    // bookedKey changes when a table turns booked; nothing else needs a refetch
+    staleTime: Infinity,
     retry: false,
     queryFn: async () => {
       const logos = new Map<string, BoothLogo>()
@@ -338,15 +359,11 @@ export function useBookedLogos(eventId: string, bookedKey: string) {
         shop_name?: string | null
         booking_id?: string | null
       }[]
-      const paths = [...new Set(rows.map((r) => r.logo_path))]
-      const signed = await supabase.storage
-        .from('logos')
-        .createSignedUrls(paths, 60 * 60)
-      const urlOf = new Map(
-        (signed.data ?? [])
-          .filter((s) => s.signedUrl && s.path)
-          .map((s) => [s.path!, s.signedUrl])
-      )
+      // same URL as last visit while it is valid, so the browser cache serves the image
+      const urlOf = await signedUrls(
+        'logos',
+        rows.map((r) => r.logo_path)
+      ).catch(() => new Map<string, string>())
       for (const r of rows) {
         const url = urlOf.get(r.logo_path)
         if (url)

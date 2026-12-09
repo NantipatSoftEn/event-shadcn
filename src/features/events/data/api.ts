@@ -6,6 +6,8 @@ import {
   type QueryClient,
 } from '@tanstack/react-query'
 import type { Locale } from '@/lib/i18n/locales'
+import { LOGO_MAX_PX, LONG_CACHE, shrinkImage } from '@/lib/shrink-image'
+import { signedUrls } from '@/lib/signed-urls'
 import { supabase, unwrap } from '@/lib/supabase'
 import type {
   BookingStatus,
@@ -101,7 +103,11 @@ export async function uploadFloorplan(eventId: string, file: File) {
   const path = `${eventId}/${Date.now()}.${ext}`
   const { error } = await supabase.storage
     .from('floorplans')
-    .upload(path, file, { upsert: true, contentType: file.type })
+    .upload(path, file, {
+      upsert: true,
+      contentType: file.type,
+      cacheControl: LONG_CACHE,
+    })
   if (error) throw new Error(error.message)
   return supabase.storage.from('floorplans').getPublicUrl(path).data.publicUrl
 }
@@ -120,12 +126,14 @@ export async function uploadEventImage(
   if (!file.type.startsWith('image/')) throw new Error('ไฟล์ต้องเป็นรูปภาพ')
   if (file.size > MAX_EVENT_IMAGE_MB * 1024 * 1024)
     throw new Error(`รูปต้องไม่เกิน ${MAX_EVENT_IMAGE_MB} MB`)
+  // customers download these on every visit: keep them light
+  file = await shrinkImage(file, { max: kind === 'logo' ? 800 : 1600 })
   const ext = (file.name.split('.').pop() ?? 'png').toLowerCase()
   const folder = eventId ?? 'new'
   const path = `${folder}/${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
   const { error } = await supabase.storage
     .from('event-media')
-    .upload(path, file, { contentType: file.type })
+    .upload(path, file, { contentType: file.type, cacheControl: LONG_CACHE })
   if (error) throw new Error(error.message)
   return supabase.storage.from('event-media').getPublicUrl(path).data.publicUrl
 }
@@ -171,14 +179,20 @@ export function useDeleteZone(eventId: string) {
 
 // ------------------------------------------------------------------ tables
 
+/** The columns of BoothTable (leaves out timestamps). */
+const TABLE_COLS =
+  'id,event_id,zone_id,code,price_override,x,y,w,h,rotation,status,held_until,note'
+
 export function useTables(eventId: string) {
   return useQuery({
     queryKey: qk.tables(eventId),
+    // realtime patches this list in place (see useTablesRealtime), so no refetch on focus
+    staleTime: 5 * 60 * 1000,
     queryFn: async () =>
       unwrap(
         await supabase
           .from('tables')
-          .select('*')
+          .select(TABLE_COLS)
           .eq('event_id', eventId)
           .order('code')
       ) as BoothTable[],
@@ -259,8 +273,36 @@ function invalidateLayout(qc: QueryClient, eventId: string) {
   qc.invalidateQueries({ queryKey: qk.event(eventId) })
 }
 
+const byCode = (a: BoothTable, b: BoothTable) =>
+  a.code < b.code ? -1 : a.code > b.code ? 1 : 0
+
+/** Apply one realtime change to the cached table list (no refetch). */
+export function patchTables(
+  list: BoothTable[] | undefined,
+  change: {
+    eventType: 'INSERT' | 'UPDATE' | 'DELETE'
+    new: Partial<BoothTable>
+    old: Partial<BoothTable>
+  }
+): BoothTable[] | undefined {
+  if (!list) return list
+  if (change.eventType === 'DELETE') {
+    const id = change.old.id
+    return id ? list.filter((t) => t.id !== id) : list
+  }
+  const row = change.new as BoothTable
+  if (!row?.id) return list
+  const i = list.findIndex((t) => t.id === row.id)
+  if (i === -1) return [...list, row].sort(byCode)
+  const next = [...list]
+  next[i] = { ...next[i], ...row }
+  return next[i].code === list[i].code ? next : next.sort(byCode)
+}
+
 /**
  * Keep the table statuses of an event live while a page is open.
+ * Each change is applied from the realtime message itself, so nobody downloads
+ * the whole plan again; a full reload only happens after the channel reconnects.
  * Returns whether the live channel is connected right now.
  */
 export function useTablesRealtime(eventId: string) {
@@ -278,7 +320,14 @@ export function useTablesRealtime(eventId: string) {
           table: 'tables',
           filter: `event_id=eq.${eventId}`,
         },
-        () => qc.invalidateQueries({ queryKey: qk.tables(eventId) })
+        (payload) =>
+          qc.setQueryData<BoothTable[]>(qk.tables(eventId), (list) =>
+            patchTables(list, {
+              eventType: payload.eventType,
+              new: payload.new as Partial<BoothTable>,
+              old: payload.old as Partial<BoothTable>,
+            })
+          )
       )
       .subscribe((status) => {
         const ok = status === 'SUBSCRIBED'
@@ -330,9 +379,14 @@ export function useBookings(filter: {
 export function useBookingsRealtime() {
   const qc = useQueryClient()
   useEffect(() => {
+    // one booking change touches several tables at once: reload once for the burst
+    let timer: ReturnType<typeof setTimeout> | undefined
     const refresh = () => {
-      qc.invalidateQueries({ queryKey: qk.bookings })
-      qc.invalidateQueries({ queryKey: qk.stats })
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        qc.invalidateQueries({ queryKey: qk.bookings })
+        qc.invalidateQueries({ queryKey: qk.stats })
+      }, 800)
     }
     const ch = supabase
       .channel('bookings-admin')
@@ -353,6 +407,7 @@ export function useBookingsRealtime() {
       )
       .subscribe()
     return () => {
+      clearTimeout(timer)
       supabase.removeChannel(ch)
     }
   }, [qc])
@@ -450,11 +505,15 @@ export function useUpdateBookingLogo() {
     }) => {
       let path: string | null = null
       if (a.file) {
-        const ext = a.file.name.split('.').pop()?.toLowerCase() || 'png'
+        const file = await shrinkImage(a.file, { max: LOGO_MAX_PX })
+        const ext = file.name.split('.').pop()?.toLowerCase() || 'png'
         path = `${a.eventId}/${crypto.randomUUID()}.${ext}`
         const { error } = await supabase.storage
           .from('logos')
-          .upload(path, a.file, { contentType: a.file.type })
+          .upload(path, file, {
+            contentType: file.type,
+            cacheControl: LONG_CACHE,
+          })
         if (error) throw new Error(error.message)
       }
       const rows = unwrap(
@@ -737,17 +796,8 @@ export function useLogoUrls(paths: string[]) {
   return useQuery({
     queryKey: ['logo-urls', key],
     enabled: key.length > 0,
-    staleTime: 50 * 60 * 1000,
-    queryFn: async () => {
-      const { data, error } = await supabase.storage
-        .from('logos')
-        .createSignedUrls(key, 60 * 60)
-      if (error) throw new Error(error.message)
-      return new Map(
-        data
-          .filter((d) => d.path && d.signedUrl)
-          .map((d) => [d.path!, d.signedUrl])
-      )
-    },
+    staleTime: Infinity,
+    // reuses last visit's URLs so the browser cache serves the images
+    queryFn: () => signedUrls('logos', key),
   })
 }
