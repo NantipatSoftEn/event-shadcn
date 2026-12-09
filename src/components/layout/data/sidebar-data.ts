@@ -11,6 +11,7 @@ import {
   MailCheck,
   Workflow,
   Ticket,
+  ChartColumn,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -60,6 +61,11 @@ export const sidebarData: SidebarData = {
           title: 'การจองและสลิป',
           url: '/admin/bookings',
           icon: ReceiptText,
+        },
+        {
+          title: 'สถิติผู้เข้าชม',
+          url: '/admin/visitors',
+          icon: ChartColumn,
         },
         {
           title: 'Monitor Slip2Go',
