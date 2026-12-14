@@ -41,7 +41,11 @@ export function ChangeTablesDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className='max-h-[94svh] gap-0 overflow-y-auto p-0 sm:max-w-5xl'>
+      <DialogContent
+        className='max-h-[94svh] gap-0 overflow-y-auto p-0 sm:max-w-5xl'
+        // don't focus the first table on open: phones would jump the plan to it
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
         {open && (
           <ChangeTablesBody
             booking={booking}
