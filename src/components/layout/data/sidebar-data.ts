@@ -11,6 +11,7 @@ import {
   MailCheck,
   Workflow,
   Ticket,
+  CalendarDays,
   ChartColumn,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
@@ -61,6 +62,11 @@ export const sidebarData: SidebarData = {
           title: 'การจองและสลิป',
           url: '/admin/bookings',
           icon: ReceiptText,
+        },
+        {
+          title: 'ปฏิทินการจอง',
+          url: '/admin/calendar',
+          icon: CalendarDays,
         },
         {
           title: 'สถิติผู้เข้าชม',

@@ -9,6 +9,13 @@ import type { Locale } from '@/lib/i18n/locales'
 import { LOGO_MAX_PX, LONG_CACHE, shrinkImage } from '@/lib/shrink-image'
 import { signedUrls } from '@/lib/signed-urls'
 import { supabase, unwrap } from '@/lib/supabase'
+import {
+  type LedgerRow,
+  type MoneyBooking,
+  type MoneyStats,
+  type SlipRow,
+  moneyStats,
+} from '@/features/overview/money'
 import type {
   BookingStatus,
   BookingWithDetails,
@@ -675,28 +682,45 @@ export type EventStats = {
   blocked: number
   revenue: number
   awaitingReview: number
+  money: MoneyStats
 }
 
 export function useDashboardStats() {
   return useQuery({
     queryKey: qk.stats,
     queryFn: async () => {
-      const [events, tables, bookings] = await Promise.all([
-        supabase
-          .from('events')
-          .select('*')
-          .in('status', ['draft', 'open', 'closed'])
-          .order('created_at', { ascending: false }),
-        supabase.from('tables').select('event_id,status'),
-        supabase.from('bookings').select('event_id,status,total_amount'),
-      ])
+      const [events, tables, bookings, bookingTables, ledger, slips] =
+        await Promise.all([
+          supabase
+            .from('events')
+            .select('*')
+            .in('status', ['draft', 'open', 'closed'])
+            .order('created_at', { ascending: false }),
+          supabase.from('tables').select('event_id,status'),
+          supabase
+            .from('bookings')
+            .select(
+              'id,event_id,status,subtotal_amount,discount_amount,is_free,total_amount,power_fee,paid_amount'
+            ),
+          supabase.from('booking_tables').select('booking_id'),
+          supabase
+            .from('booking_payments')
+            .select('id,booking_id,kind,amount,slip_id,voids_id,source'),
+          supabase
+            .from('payment_slips')
+            .select('id,reviewed_by,verify_status')
+            .eq('status', 'approved'),
+        ])
       const evs = unwrap(events) as McEvent[]
       const ts = unwrap(tables) as Pick<BoothTable, 'event_id' | 'status'>[]
-      const bs = unwrap(bookings) as {
-        event_id: string
-        status: BookingStatus
-        total_amount: number
-      }[]
+      const bs = unwrap(bookings) as (MoneyBooking & { event_id: string })[]
+      const tableCount = new Map<string, number>()
+      for (const r of unwrap(bookingTables) as { booking_id: string }[])
+        tableCount.set(r.booking_id, (tableCount.get(r.booking_id) ?? 0) + 1)
+      const pays = unwrap(ledger) as LedgerRow[]
+      const slipMap = new Map(
+        (unwrap(slips) as SlipRow[]).map((x) => [x.id, x])
+      )
       return evs.map<EventStats>((event) => {
         const et = ts.filter((t) => t.event_id === event.id)
         const eb = bs.filter((b) => b.event_id === event.id)
@@ -713,6 +737,7 @@ export function useDashboardStats() {
             .reduce((s, b) => s + b.total_amount, 0),
           awaitingReview: eb.filter((b) => b.status === 'awaiting_review')
             .length,
+          money: moneyStats(eb, tableCount, pays, slipMap),
         }
       })
     },
