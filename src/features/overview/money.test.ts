@@ -97,6 +97,7 @@ describe('moneyStats', () => {
   const bookings = [
     bk({
       id: 'a',
+      confirmed_via: 'admin',
       subtotal_amount: 3500,
       total_amount: 3500,
       power_fee: 500,
@@ -104,6 +105,7 @@ describe('moneyStats', () => {
     }),
     bk({
       id: 'free',
+      confirmed_via: 'free',
       subtotal_amount: 2000,
       discount_amount: 2000,
       is_free: true,
@@ -213,6 +215,10 @@ describe('moneyStats', () => {
   it('slips by who confirmed them, skipping voided ones', () => {
     expect(m.slipsAuto).toBe(2)
     expect(m.slipsAdmin).toBe(1)
+  })
+  it('confirmed bookings by who confirmed them', () => {
+    expect(m.bookingsAdmin).toBe(1)
+    expect(m.bookingsAuto).toBe(1)
   })
   it('adds events together', () => {
     const t = addMoney([m, m])
