@@ -103,10 +103,12 @@ export function BookingPlan({
   const z = zoom ?? fitZoom
 
   return (
-    <div className='relative'>
+    <div className='relative min-w-0'>
+      {/* contain:inline-size: the frame's width comes from its parent, never from the plan,
+          or the measure below would feed back into itself (zoom keeps changing, phones hang) */}
       <div
         ref={box}
-        className='max-h-[70vh] overflow-auto rounded-xl border bg-[radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:18px_18px]'
+        className='max-h-[70vh] overflow-auto rounded-xl border bg-[radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:18px_18px] [contain:inline-size]'
       >
         <svg
           width={vw * z}
