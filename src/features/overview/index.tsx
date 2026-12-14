@@ -1,5 +1,13 @@
 import { Link } from '@tanstack/react-router'
-import { ClipboardCheck, LayoutGrid, Plus, Wallet } from 'lucide-react'
+import {
+  ClipboardCheck,
+  Gift,
+  LayoutGrid,
+  Plus,
+  Store,
+  Tag,
+  Wallet,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -16,6 +24,9 @@ import {
   useDashboardStats,
 } from '@/features/events/data/api'
 import { baht, eventStatusLabel } from '@/features/events/data/constants'
+import { SlipZipButton } from '@/features/slip-zip/slip-zip-button'
+import { addMoney } from './money'
+import { MoneyDetails } from './money-details'
 
 export function Overview() {
   const { data: stats = [], isLoading, error } = useDashboardStats()
@@ -24,6 +35,8 @@ export function Overview() {
   const sum = (
     k: 'total' | 'available' | 'held' | 'booked' | 'revenue' | 'awaitingReview'
   ) => stats.reduce((s, x) => s + x[k], 0)
+
+  const money = addMoney(stats.map((s) => s.money))
 
   return (
     <AdminPage
@@ -72,7 +85,52 @@ export function Overview() {
           icon={<Wallet className='size-4 text-muted-foreground' />}
           loading={isLoading}
         />
+        <Kpi
+          title='จำนวนร้าน'
+          value={`${money.shopsConfirmed} ร้าน`}
+          sub={`ยืนยันแล้ว · ค้างชำระอีก ${money.shopsOwing} ร้าน`}
+          icon={<Store className='size-4 text-muted-foreground' />}
+          loading={isLoading}
+        />
+        <Kpi
+          title='โต๊ะฟรี'
+          value={`${money.free.tables} โต๊ะ`}
+          sub={`${money.free.shops} ร้าน · มูลค่า ${baht(money.free.value)}`}
+          icon={<Gift className='size-4 text-muted-foreground' />}
+          loading={isLoading}
+        />
+        <Kpi
+          title='โต๊ะที่ให้เพิ่ม (ส่วนลด)'
+          value={`${money.discounted.tables} โต๊ะ`}
+          sub={`${money.discounted.shops} ร้าน · ส่วนลด ${baht(money.discounted.value)}`}
+          icon={<Tag className='size-4 text-muted-foreground' />}
+          loading={isLoading}
+        />
+        <Kpi
+          title='สลิปที่ยืนยัน'
+          value={`${money.slipsAdmin + money.slipsAuto} สลิป`}
+          sub={`แอดมิน ${money.slipsAdmin} · อัตโนมัติ ${money.slipsAuto}`}
+          icon={<ClipboardCheck className='size-4 text-muted-foreground' />}
+          loading={isLoading}
+        />
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>รายได้และเงินรับ (ทุกงาน)</CardTitle>
+          <CardDescription>
+            รายได้คิดจากการจองที่ยืนยันแล้ว ส่วนลดหักจากค่าโต๊ะก่อน ·
+            เงินรับคิดจากรายการรับเงินจริง
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <Skeleton className='h-16 w-full' />
+          ) : (
+            <MoneyDetails m={money} />
+          )}
+        </CardContent>
+      </Card>
 
       <div className='grid gap-4 lg:grid-cols-2'>
         {stats.map((s) => {
@@ -126,7 +184,8 @@ export function Overview() {
                   <Legend color='bg-zinc-400' label='ปิดไม่ขาย' n={s.blocked} />
                   <Legend color='bg-muted' label='ว่าง' n={s.available} />
                 </div>
-                <div className='flex gap-2'>
+                <MoneyDetails m={s.money} compact />
+                <div className='flex flex-wrap gap-2'>
                   {s.awaitingReview > 0 && (
                     <Button asChild size='sm'>
                       <Link
@@ -148,6 +207,7 @@ export function Overview() {
                       แก้ผัง
                     </Link>
                   </Button>
+                  <SlipZipButton event={s.event} />
                 </div>
               </CardContent>
             </Card>

@@ -34,6 +34,7 @@ import type {
   BookingStatus,
   BookingWithDetails,
 } from '@/features/events/data/types'
+import { SlipZipButton } from '@/features/slip-zip/slip-zip-button'
 import { canChangeTables } from './can-change'
 import { BookingSheet } from './components/booking-sheet'
 import { ChangeTablesDialog } from './components/change-tables-dialog'
@@ -69,6 +70,7 @@ export function Bookings() {
   const { data: events = [] } = useEvents()
   const { data = [], isLoading, error } = useBookings({ eventId, status })
   useBookingsRealtime()
+  const selectedEvent = events.find((e) => e.id === eventId)
 
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase()
@@ -169,6 +171,7 @@ export function Bookings() {
           onChange={(e) => setQ(e.target.value)}
           className='h-9 w-60'
         />
+        {selectedEvent && <SlipZipButton event={selectedEvent} />}
       </div>
 
       {error && <p className='text-destructive'>{error.message}</p>}
