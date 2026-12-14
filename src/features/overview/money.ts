@@ -11,6 +11,7 @@ export type MoneyBooking = {
   total_amount: number
   power_fee: number
   paid_amount: number | string
+  confirmed_via?: 'admin' | 'slip2go' | 'free' | null
 }
 
 /** One row of the payment ledger (booking_payments). */
@@ -50,6 +51,9 @@ export type MoneyStats = {
   /** counted slips: confirmed by an admin / by Slip2Go on its own */
   slipsAdmin: number
   slipsAuto: number
+  /** confirmed bookings: an admin pressed confirm / the system did (Slip2Go or nothing to pay) */
+  bookingsAdmin: number
+  bookingsAuto: number
 }
 
 /** Bookings that no longer hold tables. */
@@ -102,6 +106,8 @@ export function moneyStats(
     refundDue: 0,
     slipsAdmin: 0,
     slipsAuto: 0,
+    bookingsAdmin: 0,
+    bookingsAuto: 0,
   }
   const ids = new Set(bookings.map((b) => b.id))
 
@@ -113,6 +119,8 @@ export function moneyStats(
     const n = tableCount.get(b.id) ?? 0
     if (b.status === 'confirmed') {
       s.shopsConfirmed++
+      if (b.confirmed_via === 'admin') s.bookingsAdmin++
+      else if (b.confirmed_via) s.bookingsAuto++
       const { tableIncome, powerIncome } = splitIncome(b)
       s.tableIncome += tableIncome
       s.powerIncome += powerIncome

@@ -700,7 +700,7 @@ export function useDashboardStats() {
           supabase
             .from('bookings')
             .select(
-              'id,event_id,status,subtotal_amount,discount_amount,is_free,total_amount,power_fee,paid_amount'
+              'id,event_id,status,subtotal_amount,discount_amount,is_free,total_amount,power_fee,paid_amount,confirmed_via'
             ),
           supabase.from('booking_tables').select('booking_id'),
           supabase

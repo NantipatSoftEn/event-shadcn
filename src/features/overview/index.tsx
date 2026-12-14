@@ -107,12 +107,17 @@ export function Overview() {
           loading={isLoading}
         />
         <Kpi
-          title='สลิปที่ยืนยัน'
+          title='การยืนยัน'
           value={`${money.slipsAdmin + money.slipsAuto} สลิป`}
           sub={
             <span className='grid'>
-              <span>แอดมินยืนยัน {money.slipsAdmin} สลิป</span>
-              <span>ยืนยันอัตโนมัติ {money.slipsAuto} สลิป</span>
+              <span>
+                สลิป: แอดมิน {money.slipsAdmin} · อัตโนมัติ {money.slipsAuto}
+              </span>
+              <span>
+                การจอง: แอดมินยืนยัน {money.bookingsAdmin} · อัตโนมัติ{' '}
+                {money.bookingsAuto}
+              </span>
             </span>
           }
           icon={<ClipboardCheck className='size-4 text-muted-foreground' />}
