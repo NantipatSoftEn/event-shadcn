@@ -88,7 +88,7 @@ export function Overview() {
         <Kpi
           title='จำนวนร้าน'
           value={`${money.shopsConfirmed} ร้าน`}
-          sub={`ยืนยันแล้ว · ค้างชำระอีก ${money.shopsOwing} ร้าน`}
+          sub={`ยืนยันแล้ว · ยังว่างอีก ${sum('available')} โต๊ะ`}
           icon={<Store className='size-4 text-muted-foreground' />}
           loading={isLoading}
         />
@@ -109,7 +109,12 @@ export function Overview() {
         <Kpi
           title='สลิปที่ยืนยัน'
           value={`${money.slipsAdmin + money.slipsAuto} สลิป`}
-          sub={`แอดมิน ${money.slipsAdmin} · อัตโนมัติ ${money.slipsAuto}`}
+          sub={
+            <span className='grid'>
+              <span>แอดมินยืนยัน {money.slipsAdmin} สลิป</span>
+              <span>ยืนยันอัตโนมัติ {money.slipsAuto} สลิป</span>
+            </span>
+          }
           icon={<ClipboardCheck className='size-4 text-muted-foreground' />}
           loading={isLoading}
         />
@@ -231,7 +236,7 @@ function Kpi({
 }: {
   title: string
   value: React.ReactNode
-  sub?: string
+  sub?: React.ReactNode
   icon?: React.ReactNode
   link?: React.ReactNode
   loading?: boolean
