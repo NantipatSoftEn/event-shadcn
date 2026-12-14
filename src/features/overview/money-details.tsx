@@ -31,10 +31,10 @@ export function MoneyDetails({
         <Line items={income} />
         <Line items={cash} />
         <div className='text-xs text-muted-foreground'>
-          ร้านยืนยันแล้ว {m.shopsConfirmed} · ค้างชำระ {m.shopsOwing} · โต๊ะฟรี{' '}
-          {m.free.tables} ({baht(m.free.value)}) · โต๊ะที่ให้เพิ่ม{' '}
-          {m.discounted.tables} (ส่วนลด {baht(m.discounted.value)}) · สลิปแอดมิน{' '}
-          {m.slipsAdmin} / อัตโนมัติ {m.slipsAuto}
+          ร้านยืนยันแล้ว {m.shopsConfirmed} · โต๊ะฟรี {m.free.tables} (
+          {baht(m.free.value)}) · โต๊ะที่ให้เพิ่ม {m.discounted.tables} (ส่วนลด{' '}
+          {baht(m.discounted.value)}) · สลิปแอดมิน {m.slipsAdmin} / อัตโนมัติ{' '}
+          {m.slipsAuto}
         </div>
       </div>
     )
