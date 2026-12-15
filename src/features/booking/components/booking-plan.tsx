@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { Eraser, Maximize, ZoomIn, ZoomOut } from 'lucide-react'
+import {
+  Eraser,
+  ImageDown,
+  Loader2,
+  Maximize,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react'
+import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
 import {
@@ -17,6 +25,7 @@ import type {
   Zone,
 } from '@/features/events/data/types'
 import { ShapeSvg } from '@/features/events/layout/svg-items'
+import { renderPlanPng, shareOrDownload } from './plan-image'
 
 type Props = {
   event: McEvent
@@ -32,6 +41,8 @@ type Props = {
   logos?: Map<string, BoothLogo>
   /** customers' view: tables cannot be picked, only shops can be tapped */
   readOnly?: boolean
+  /** show a button that saves the plan as a PNG (staff send it to customers) */
+  saveImage?: boolean
 }
 
 const GOLD = '#f5b301'
@@ -48,8 +59,11 @@ export function BookingPlan({
   onClear,
   logos,
   readOnly,
+  saveImage,
 }: Props) {
-  const { t, money } = useI18n()
+  const { t, money, date } = useI18n()
+  const svgRef = useRef<SVGSVGElement>(null)
+  const [saving, setSaving] = useState(false)
   const W = event.canvas_width
   const H = event.canvas_height
   const box = useRef<HTMLDivElement>(null)
@@ -100,6 +114,40 @@ export function BookingPlan({
   }, [vw])
 
   const fit = () => setZoom(null)
+
+  const save = async () => {
+    const svg = svgRef.current
+    if (!svg || saving) return
+    setSaving(true)
+    try {
+      const sellable = tables.filter((tb) => tb.status !== 'blocked')
+      const now = new Date()
+      const blob = await renderPlanPng(svg, {
+        title: event.name,
+        subtitle: t('plan.imageAsOf', { at: date(now, 'dateTime') }),
+        summary: t('plan.imageSummary', {
+          free: sellable.filter((tb) => tb.status === 'available').length,
+          booked: sellable.filter((tb) => tb.status === 'booked').length,
+        }),
+        legend: [
+          ...zones.map((zn) => ({
+            color: zn.color,
+            label: t('plan.imageFree', { zone: zn.name }),
+          })),
+          { color: '#71717a', label: t('legend.booked'), faded: true },
+          ...(tables.some((tb) => tb.status === 'held')
+            ? [{ color: '#a1a1aa', label: t('plan.held') }]
+            : []),
+        ],
+      })
+      const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`
+      await shareOrDownload(blob, `${event.slug}-plan-${stamp}.png`)
+    } catch {
+      toast.error(t('plan.saveFailed'))
+    } finally {
+      setSaving(false)
+    }
+  }
   const z = zoom ?? fitZoom
 
   return (
@@ -111,6 +159,7 @@ export function BookingPlan({
         className='max-h-[70vh] overflow-auto rounded-xl border bg-[radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:18px_18px] [contain:inline-size]'
       >
         <svg
+          ref={svgRef}
           width={vw * z}
           height={vh * z}
           viewBox={`${minX} ${minY} ${vw} ${vh}`}
@@ -189,6 +238,7 @@ export function BookingPlan({
             return (
               <g
                 key={tb.id}
+                data-plan-item={booked ? 'booked' : 'table'}
                 role={shop || readOnly ? 'button' : 'checkbox'}
                 aria-checked={shop || readOnly ? undefined : mine}
                 aria-disabled={!tappable}
@@ -234,6 +284,7 @@ export function BookingPlan({
                   height={tb.h}
                   rx={r}
                   fill={fill ?? '#64748b'}
+                  data-picked={mine || undefined}
                   stroke={mine ? GOLD : 'transparent'}
                   strokeWidth={mine ? 5 : 3}
                 />
@@ -256,7 +307,7 @@ export function BookingPlan({
                   </text>
                 }
                 {mine && (
-                  <g pointerEvents='none'>
+                  <g pointerEvents='none' data-pick-mark>
                     <circle cx={tb.x + tb.w} cy={tb.y} r={11} fill={GOLD} />
                     <path
                       d={`M${tb.x + tb.w - 5} ${tb.y}l3.5 3.5l6-7`}
@@ -282,6 +333,7 @@ export function BookingPlan({
             return (
               <g
                 key={`logo-${tb.id}`}
+                data-plan-item='logo'
                 onClick={() => setShopOf(tb)}
                 aria-hidden
                 style={{
@@ -343,6 +395,19 @@ export function BookingPlan({
         onClose={() => setShopOf(null)}
       />
       <div className='absolute end-3 top-3 flex flex-col gap-1.5'>
+        {saveImage && (
+          <Button
+            size='icon'
+            variant='secondary'
+            className='size-9 shadow'
+            aria-label={t('plan.saveImage')}
+            title={t('plan.saveImage')}
+            disabled={saving}
+            onClick={save}
+          >
+            {saving ? <Loader2 className='animate-spin' /> : <ImageDown />}
+          </Button>
+        )}
         <Button
           size='icon'
           variant='secondary'
