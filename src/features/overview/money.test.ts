@@ -213,12 +213,32 @@ describe('moneyStats', () => {
     expect(m.refundDue).toBe(1000 + 200)
   })
   it('slips by who confirmed them, skipping voided ones', () => {
-    expect(m.slipsAuto).toBe(2)
-    expect(m.slipsAdmin).toBe(1)
+    // a: Slip2Go slip but an admin confirmed the booking -> admin
+    expect(m.slipsAuto).toBe(1)
+    expect(m.slipsAdmin).toBe(2)
   })
   it('confirmed bookings by who confirmed them', () => {
     expect(m.bookingsAdmin).toBe(1)
     expect(m.bookingsAuto).toBe(1)
+  })
+  it('counts every slip of these bookings', () => {
+    const slips = new Map(
+      (
+        [
+          ['s1', 'a', 'approved'],
+          ['s2', 'disc', 'rejected'],
+          ['s3', 'over', 'pending'],
+          ['s9', 'other-event', 'approved'],
+        ] as const
+      ).map(([id, booking_id, status]) => [
+        id,
+        { id, booking_id, status, reviewed_by: null, verify_status: null },
+      ])
+    )
+    const x = moneyStats(bookings, tables, ledger, slips)
+    expect(x.slipsTotal).toBe(3)
+    expect(x.slipsRejected).toBe(1)
+    expect(x.slipsPending).toBe(1)
   })
   it('adds events together', () => {
     const t = addMoney([m, m])

@@ -33,9 +33,9 @@ export function MoneyDetails({
         <div className='text-xs text-muted-foreground'>
           ร้านยืนยันแล้ว {m.shopsConfirmed} · โต๊ะฟรี {m.free.tables} (
           {baht(m.free.value)}) · โต๊ะที่ให้เพิ่ม {m.discounted.tables} (ส่วนลด{' '}
-          {baht(m.discounted.value)}) · สลิปแอดมิน {m.slipsAdmin} / อัตโนมัติ{' '}
-          {m.slipsAuto} · การจองแอดมินยืนยัน {m.bookingsAdmin} / อัตโนมัติ{' '}
-          {m.bookingsAuto}
+          {baht(m.discounted.value)}) · สลิป {m.slipsTotal} (ยืนยันแล้ว{' '}
+          {m.slipsAdmin + m.slipsAuto}: แอดมิน {m.slipsAdmin} · อัตโนมัติ{' '}
+          {m.slipsAuto})
         </div>
       </div>
     )

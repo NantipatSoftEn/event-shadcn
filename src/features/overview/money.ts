@@ -28,6 +28,8 @@ export type LedgerRow = {
 /** The slip columns needed to tell an admin approval from an automatic one. */
 export type SlipRow = {
   id: string
+  booking_id?: string
+  status?: 'pending' | 'approved' | 'rejected'
   reviewed_by: string | null
   verify_status: string | null
 }
@@ -48,9 +50,13 @@ export type MoneyStats = {
   outstanding: number
   refunded: number
   refundDue: number
-  /** counted slips: confirmed by an admin / by Slip2Go on its own */
+  /** counted slips: confirmed by an admin (or in a booking an admin confirmed) / by Slip2Go on its own */
   slipsAdmin: number
   slipsAuto: number
+  /** every slip sent for these bookings, and those Slip2Go / an admin turned down or not checked yet */
+  slipsTotal: number
+  slipsRejected: number
+  slipsPending: number
   /** confirmed bookings: an admin pressed confirm / the system did (Slip2Go or nothing to pay) */
   bookingsAdmin: number
   bookingsAuto: number
@@ -106,10 +112,16 @@ export function moneyStats(
     refundDue: 0,
     slipsAdmin: 0,
     slipsAuto: 0,
+    slipsTotal: 0,
+    slipsRejected: 0,
+    slipsPending: 0,
     bookingsAdmin: 0,
     bookingsAuto: 0,
   }
   const ids = new Set(bookings.map((b) => b.id))
+  const byAdmin = new Set(
+    bookings.filter((b) => b.confirmed_via === 'admin').map((b) => b.id)
+  )
 
   for (const b of bookings) {
     const paid = Number(b.paid_amount ?? 0)
@@ -151,10 +163,21 @@ export function moneyStats(
     if (p.kind === 'refund') s.refunded += amount
     else s.received += amount
     if (p.kind === 'slip') {
-      if (slipIsAuto(p, p.slip_id ? slips.get(p.slip_id) : undefined))
+      // a slip in a booking an admin confirmed counts as the admin's
+      if (
+        !byAdmin.has(p.booking_id) &&
+        slipIsAuto(p, p.slip_id ? slips.get(p.slip_id) : undefined)
+      )
         s.slipsAuto++
       else s.slipsAdmin++
     }
+  }
+
+  for (const x of slips.values()) {
+    if (!x.booking_id || !ids.has(x.booking_id)) continue
+    s.slipsTotal++
+    if (x.status === 'rejected') s.slipsRejected++
+    else if (x.status === 'pending') s.slipsPending++
   }
 
   s.received = r2(s.received)
