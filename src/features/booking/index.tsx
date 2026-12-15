@@ -270,6 +270,7 @@ function BookingView({
             onClear={canBook ? () => setPicked(new Set()) : undefined}
             logos={logos}
             readOnly={!canBook}
+            saveImage={staff}
           />
         </div>
         {canBook && (
