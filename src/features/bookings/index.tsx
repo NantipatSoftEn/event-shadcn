@@ -65,7 +65,7 @@ export function Bookings() {
   const eventId = search.event
   const flag = search.flag
   const [q, setQ] = useState('')
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(search.open ?? null)
   const [moveId, setMoveId] = useState<string | null>(null)
   const { data: events = [] } = useEvents()
   const { data = [], isLoading, error } = useBookings({ eventId, status })
@@ -92,6 +92,11 @@ export function Bookings() {
     )
   }, [data, q, flag])
   const open = data.find((b) => b.id === openId) ?? null
+  const closeSheet = () => {
+    setOpenId(null)
+    if (search.open)
+      navigate({ search: (p) => ({ ...p, open: undefined }), replace: true })
+  }
   const moving = data.find((b) => b.id === moveId) ?? null
   const { data: logoUrls, isError: logoError } = useLogoUrls(
     rows.map((b) => b.logo_path).filter((p): p is string => !!p)
@@ -345,9 +350,9 @@ export function Bookings() {
 
       <BookingSheet
         booking={open}
-        onOpenChange={(o) => !o && setOpenId(null)}
+        onOpenChange={(o) => !o && closeSheet()}
         onChangeTables={(id) => {
-          setOpenId(null)
+          closeSheet()
           setMoveId(id)
         }}
       />

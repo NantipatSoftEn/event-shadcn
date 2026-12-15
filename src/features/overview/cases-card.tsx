@@ -8,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { ShopLogo } from '@/features/events/components/shop-logo'
 import { baht } from '@/features/events/data/constants'
 import { CASES, type CaseRow } from './cases'
 
@@ -21,9 +22,11 @@ const VIA: Record<string, string> = {
 export function CasesCard({
   rows,
   eventName,
+  logoUrl,
 }: {
   rows: CaseRow[]
   eventName: (id: string) => string
+  logoUrl: (path: string | null | undefined) => string | undefined
 }) {
   return (
     <Card>
@@ -73,14 +76,24 @@ export function CasesCard({
                       key={r.booking.id}
                       className='flex flex-wrap items-center gap-x-3 px-3 py-2'
                     >
+                      <ShopLogo
+                        url={logoUrl(r.booking.logo_path)}
+                        name={
+                          r.booking.shop_name?.trim() || r.booking.customer_name
+                        }
+                      />
                       <span className='font-medium'>
                         {r.booking.shop_name?.trim() || r.booking.customer_name}
+                      </span>
+                      <span className='text-muted-foreground'>
+                        {r.tables} โต๊ะ
                       </span>
                       <Link
                         to='/admin/bookings'
                         search={{
                           status: 'confirmed',
                           event: r.booking.event_id,
+                          open: r.booking.id,
                         }}
                         className='text-muted-foreground underline'
                       >

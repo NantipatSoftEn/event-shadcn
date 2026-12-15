@@ -17,6 +17,8 @@ const searchSchema = z.object({
     .optional()
     .catch(undefined),
   event: z.string().optional().catch(undefined),
+  /** booking id whose details open on arrival (links from overview / calendar) */
+  open: z.string().optional().catch(undefined),
   /** extra filters on money: not paid yet, overdue, owes a refund, stranded */
   flag: z
     .enum(['unpaid', 'overdue', 'refund', 'stranded'])

@@ -49,6 +49,7 @@ export type CaseBooking = MoneyBooking & {
   booking_no: string
   shop_name: string | null
   customer_name: string
+  logo_path?: string | null
 }
 
 export type CaseRow = {
@@ -57,6 +58,8 @@ export type CaseRow = {
   /** baht still not in the system */
   left: number
   slips: number
+  /** tables the booking holds now */
+  tables: number
 }
 
 export function caseOf(b: MoneyBooking, slips: number): ConfirmCase {
@@ -70,7 +73,8 @@ export function caseOf(b: MoneyBooking, slips: number): ConfirmCase {
 /** Every confirmed booking with its case. */
 export function confirmCases(
   bookings: CaseBooking[],
-  slips: Iterable<SlipRow>
+  slips: Iterable<SlipRow>,
+  tableCount: ReadonlyMap<string, number> = new Map()
 ): CaseRow[] {
   const count = new Map<string, number>()
   for (const s of slips)
@@ -85,6 +89,7 @@ export function confirmCases(
         case: caseOf(b, n),
         left: Math.max(0, b.total_amount - Number(b.paid_amount ?? 0)),
         slips: n,
+        tables: tableCount.get(b.id) ?? 0,
       }
     })
 }

@@ -20,6 +20,11 @@ import {
   type SlipRow,
   moneyStats,
 } from '@/features/overview/money'
+import {
+  fetchTableChanges,
+  TABLE_CHANGES_KEY,
+} from '@/features/table-changes/api'
+import type { TableChange } from '@/features/table-changes/changes'
 import type {
   BookingStatus,
   BookingWithDetails,
@@ -443,6 +448,7 @@ function useBookingMutation<A>(fn: (args: A) => Promise<unknown>) {
       qc.invalidateQueries({ queryKey: qk.bookings })
       qc.invalidateQueries({ queryKey: qk.stats })
       qc.invalidateQueries({ queryKey: ['tables'] })
+      qc.invalidateQueries({ queryKey: TABLE_CHANGES_KEY })
     },
   })
 }
@@ -688,13 +694,19 @@ export type EventStats = {
   awaitingReview: number
   money: MoneyStats
   cases: CaseRow[]
+  /** every booking of the event (any status) */
+  bookings: CaseBooking[]
+  /** tables each booking holds now, by booking id (all events) */
+  tableCount: ReadonlyMap<string, number>
+  /** table changes made in the back office, oldest first */
+  changes: TableChange[]
 }
 
 export function useDashboardStats() {
   return useQuery({
     queryKey: qk.stats,
     queryFn: async () => {
-      const [events, tables, bookings, bookingTables, ledger, slips] =
+      const [events, tables, bookings, bookingTables, ledger, slips, changes] =
         await Promise.all([
           supabase
             .from('events')
@@ -705,7 +717,7 @@ export function useDashboardStats() {
           supabase
             .from('bookings')
             .select(
-              'id,event_id,booking_no,shop_name,customer_name,status,subtotal_amount,discount_amount,is_free,total_amount,power_fee,paid_amount,confirmed_via'
+              'id,event_id,booking_no,shop_name,customer_name,logo_path,status,subtotal_amount,discount_amount,is_free,total_amount,power_fee,paid_amount,confirmed_via'
             ),
           supabase.from('booking_tables').select('booking_id'),
           supabase
@@ -714,6 +726,7 @@ export function useDashboardStats() {
           supabase
             .from('payment_slips')
             .select('id,booking_id,status,reviewed_by,verify_status'),
+          fetchTableChanges(),
         ])
       const evs = unwrap(events) as McEvent[]
       const ts = unwrap(tables) as Pick<BoothTable, 'event_id' | 'status'>[]
@@ -742,7 +755,10 @@ export function useDashboardStats() {
           awaitingReview: eb.filter((b) => b.status === 'awaiting_review')
             .length,
           money: moneyStats(eb, tableCount, pays, slipMap),
-          cases: confirmCases(eb, slipMap.values()),
+          cases: confirmCases(eb, slipMap.values(), tableCount),
+          bookings: eb,
+          tableCount,
+          changes: changes.filter((c) => c.event_id === event.id),
         }
       })
     },
