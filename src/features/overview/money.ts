@@ -28,6 +28,8 @@ export type LedgerRow = {
 /** The slip columns needed to tell an admin approval from an automatic one. */
 export type SlipRow = {
   id: string
+  booking_id?: string
+  status?: 'pending' | 'approved' | 'rejected'
   reviewed_by: string | null
   verify_status: string | null
 }
@@ -51,6 +53,10 @@ export type MoneyStats = {
   /** counted slips: confirmed by an admin / by Slip2Go on its own */
   slipsAdmin: number
   slipsAuto: number
+  /** every slip sent for these bookings, and those Slip2Go / an admin turned down or not checked yet */
+  slipsTotal: number
+  slipsRejected: number
+  slipsPending: number
   /** confirmed bookings: an admin pressed confirm / the system did (Slip2Go or nothing to pay) */
   bookingsAdmin: number
   bookingsAuto: number
@@ -106,6 +112,9 @@ export function moneyStats(
     refundDue: 0,
     slipsAdmin: 0,
     slipsAuto: 0,
+    slipsTotal: 0,
+    slipsRejected: 0,
+    slipsPending: 0,
     bookingsAdmin: 0,
     bookingsAuto: 0,
   }
@@ -155,6 +164,13 @@ export function moneyStats(
         s.slipsAuto++
       else s.slipsAdmin++
     }
+  }
+
+  for (const x of slips.values()) {
+    if (!x.booking_id || !ids.has(x.booking_id)) continue
+    s.slipsTotal++
+    if (x.status === 'rejected') s.slipsRejected++
+    else if (x.status === 'pending') s.slipsPending++
   }
 
   s.received = r2(s.received)

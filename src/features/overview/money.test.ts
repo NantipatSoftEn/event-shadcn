@@ -220,6 +220,25 @@ describe('moneyStats', () => {
     expect(m.bookingsAdmin).toBe(1)
     expect(m.bookingsAuto).toBe(1)
   })
+  it('counts every slip of these bookings', () => {
+    const slips = new Map(
+      (
+        [
+          ['s1', 'a', 'approved'],
+          ['s2', 'disc', 'rejected'],
+          ['s3', 'over', 'pending'],
+          ['s9', 'other-event', 'approved'],
+        ] as const
+      ).map(([id, booking_id, status]) => [
+        id,
+        { id, booking_id, status, reviewed_by: null, verify_status: null },
+      ])
+    )
+    const x = moneyStats(bookings, tables, ledger, slips)
+    expect(x.slipsTotal).toBe(3)
+    expect(x.slipsRejected).toBe(1)
+    expect(x.slipsPending).toBe(1)
+  })
   it('adds events together', () => {
     const t = addMoney([m, m])
     expect(t.free).toEqual({ shops: 2, tables: 2, value: 4000 })

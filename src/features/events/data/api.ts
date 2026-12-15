@@ -708,8 +708,7 @@ export function useDashboardStats() {
             .select('id,booking_id,kind,amount,slip_id,voids_id,source'),
           supabase
             .from('payment_slips')
-            .select('id,reviewed_by,verify_status')
-            .eq('status', 'approved'),
+            .select('id,booking_id,status,reviewed_by,verify_status'),
         ])
       const evs = unwrap(events) as McEvent[]
       const ts = unwrap(tables) as Pick<BoothTable, 'event_id' | 'status'>[]
