@@ -25,6 +25,7 @@ import {
 } from '@/features/events/data/api'
 import { baht, eventStatusLabel } from '@/features/events/data/constants'
 import { SlipZipButton } from '@/features/slip-zip/slip-zip-button'
+import { CasesCard } from './cases-card'
 import { addMoney } from './money'
 import { MoneyDetails } from './money-details'
 
@@ -141,6 +142,17 @@ export function Overview() {
           )}
         </CardContent>
       </Card>
+
+      {!isLoading && (
+        <CasesCard
+          rows={stats.flatMap((s) => s.cases)}
+          eventName={(id) =>
+            stats.length > 1
+              ? (stats.find((s) => s.event.id === id)?.event.name ?? '')
+              : ''
+          }
+        />
+      )}
 
       <div className='grid gap-4 lg:grid-cols-2'>
         {stats.map((s) => {

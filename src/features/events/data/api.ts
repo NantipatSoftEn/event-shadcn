@@ -10,8 +10,12 @@ import { LOGO_MAX_PX, LONG_CACHE, shrinkImage } from '@/lib/shrink-image'
 import { signedUrls } from '@/lib/signed-urls'
 import { supabase, unwrap } from '@/lib/supabase'
 import {
+  type CaseBooking,
+  type CaseRow,
+  confirmCases,
+} from '@/features/overview/cases'
+import {
   type LedgerRow,
-  type MoneyBooking,
   type MoneyStats,
   type SlipRow,
   moneyStats,
@@ -683,6 +687,7 @@ export type EventStats = {
   revenue: number
   awaitingReview: number
   money: MoneyStats
+  cases: CaseRow[]
 }
 
 export function useDashboardStats() {
@@ -700,7 +705,7 @@ export function useDashboardStats() {
           supabase
             .from('bookings')
             .select(
-              'id,event_id,status,subtotal_amount,discount_amount,is_free,total_amount,power_fee,paid_amount,confirmed_via'
+              'id,event_id,booking_no,shop_name,customer_name,status,subtotal_amount,discount_amount,is_free,total_amount,power_fee,paid_amount,confirmed_via'
             ),
           supabase.from('booking_tables').select('booking_id'),
           supabase
@@ -712,7 +717,7 @@ export function useDashboardStats() {
         ])
       const evs = unwrap(events) as McEvent[]
       const ts = unwrap(tables) as Pick<BoothTable, 'event_id' | 'status'>[]
-      const bs = unwrap(bookings) as (MoneyBooking & { event_id: string })[]
+      const bs = unwrap(bookings) as CaseBooking[]
       const tableCount = new Map<string, number>()
       for (const r of unwrap(bookingTables) as { booking_id: string }[])
         tableCount.set(r.booking_id, (tableCount.get(r.booking_id) ?? 0) + 1)
@@ -737,6 +742,7 @@ export function useDashboardStats() {
           awaitingReview: eb.filter((b) => b.status === 'awaiting_review')
             .length,
           money: moneyStats(eb, tableCount, pays, slipMap),
+          cases: confirmCases(eb, slipMap.values()),
         }
       })
     },
