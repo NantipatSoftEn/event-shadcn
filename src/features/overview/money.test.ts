@@ -213,8 +213,9 @@ describe('moneyStats', () => {
     expect(m.refundDue).toBe(1000 + 200)
   })
   it('slips by who confirmed them, skipping voided ones', () => {
-    expect(m.slipsAuto).toBe(2)
-    expect(m.slipsAdmin).toBe(1)
+    // a: Slip2Go slip but an admin confirmed the booking -> admin
+    expect(m.slipsAuto).toBe(1)
+    expect(m.slipsAdmin).toBe(2)
   })
   it('confirmed bookings by who confirmed them', () => {
     expect(m.bookingsAdmin).toBe(1)

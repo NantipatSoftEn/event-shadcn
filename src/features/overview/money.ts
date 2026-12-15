@@ -50,7 +50,7 @@ export type MoneyStats = {
   outstanding: number
   refunded: number
   refundDue: number
-  /** counted slips: confirmed by an admin / by Slip2Go on its own */
+  /** counted slips: confirmed by an admin (or in a booking an admin confirmed) / by Slip2Go on its own */
   slipsAdmin: number
   slipsAuto: number
   /** every slip sent for these bookings, and those Slip2Go / an admin turned down or not checked yet */
@@ -119,6 +119,9 @@ export function moneyStats(
     bookingsAuto: 0,
   }
   const ids = new Set(bookings.map((b) => b.id))
+  const byAdmin = new Set(
+    bookings.filter((b) => b.confirmed_via === 'admin').map((b) => b.id)
+  )
 
   for (const b of bookings) {
     const paid = Number(b.paid_amount ?? 0)
@@ -160,7 +163,11 @@ export function moneyStats(
     if (p.kind === 'refund') s.refunded += amount
     else s.received += amount
     if (p.kind === 'slip') {
-      if (slipIsAuto(p, p.slip_id ? slips.get(p.slip_id) : undefined))
+      // a slip in a booking an admin confirmed counts as the admin's
+      if (
+        !byAdmin.has(p.booking_id) &&
+        slipIsAuto(p, p.slip_id ? slips.get(p.slip_id) : undefined)
+      )
         s.slipsAuto++
       else s.slipsAdmin++
     }
