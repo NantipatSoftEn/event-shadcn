@@ -69,6 +69,7 @@ import type {
   BookingWithDetails,
   PaymentSlip,
 } from '@/features/events/data/types'
+import { TableChangeHistory } from '@/features/table-changes/history'
 import { canChangeTables } from '../can-change'
 import { confirmedBy } from '../confirmed-by'
 import { parseEmailInput } from '../email'
@@ -229,6 +230,8 @@ export function BookingSheet({
                   <span className='tabular-nums'>{baht(b.total_amount)}</span>
                 </div>
               </div>
+
+              <TableChangeHistory bookingId={b.id} />
 
               <DiscountBox key={`${b.id}-${b.discount_amount}`} booking={b} />
 

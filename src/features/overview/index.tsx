@@ -20,11 +20,15 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPage } from '@/features/events/components/admin-page'
 import { StatusBadge } from '@/features/events/components/status-badge'
 import {
+  type EventStats,
   useBookingsRealtime,
   useDashboardStats,
+  useLogoUrls,
 } from '@/features/events/data/api'
 import { baht, eventStatusLabel } from '@/features/events/data/constants'
 import { SlipZipButton } from '@/features/slip-zip/slip-zip-button'
+import { countsText, sumChanges } from '@/features/table-changes/changes'
+import { TableChangesCard } from '@/features/table-changes/changes-card'
 import { CasesCard } from './cases-card'
 import { addMoney } from './money'
 import { MoneyDetails } from './money-details'
@@ -38,6 +42,20 @@ export function Overview() {
   ) => stats.reduce((s, x) => s + x[k], 0)
 
   const money = addMoney(stats.map((s) => s.money))
+  const allBookings = new Map(
+    stats.flatMap((s) => s.bookings).map((b) => [b.id, b] as const)
+  )
+  const { data: logoUrls } = useLogoUrls(
+    [...allBookings.values()]
+      .map((b) => b.logo_path)
+      .filter((p): p is string => !!p)
+  )
+  const logoUrl = (p: string | null | undefined) =>
+    p ? logoUrls?.get(p) : undefined
+  const eventName = (id: string) =>
+    stats.length > 1
+      ? (stats.find((s) => s.event.id === id)?.event.name ?? '')
+      : ''
 
   return (
     <AdminPage
@@ -146,11 +164,18 @@ export function Overview() {
       {!isLoading && (
         <CasesCard
           rows={stats.flatMap((s) => s.cases)}
-          eventName={(id) =>
-            stats.length > 1
-              ? (stats.find((s) => s.event.id === id)?.event.name ?? '')
-              : ''
-          }
+          eventName={eventName}
+          logoUrl={logoUrl}
+        />
+      )}
+
+      {!isLoading && (
+        <TableChangesCard
+          changes={stats.flatMap((s) => s.changes)}
+          bookings={allBookings}
+          tableCount={stats[0]?.tableCount ?? new Map()}
+          logoUrl={logoUrl}
+          eventName={eventName}
         />
       )}
 
@@ -207,6 +232,7 @@ export function Overview() {
                   <Legend color='bg-muted' label='ว่าง' n={s.available} />
                 </div>
                 <MoneyDetails m={s.money} compact />
+                <EventChanges s={s} />
                 <div className='flex flex-wrap gap-2'>
                   {s.awaitingReview > 0 && (
                     <Button asChild size='sm'>
@@ -240,6 +266,24 @@ export function Overview() {
         )}
       </div>
     </AdminPage>
+  )
+}
+
+/** One line on an event card: table changes in this event (cancelled bookings left out). */
+function EventChanges({ s }: { s: EventStats }) {
+  const byId = new Map(s.bookings.map((b) => [b.id, b]))
+  const live = s.changes.filter((c) => {
+    const st = byId.get(c.booking_id)?.status
+    return st && st !== 'cancelled' && st !== 'expired'
+  })
+  if (!live.length) return null
+  const sum = sumChanges(live)
+  const shops = new Set(live.map((c) => c.booking_id)).size
+  return (
+    <p className='text-sm text-muted-foreground'>
+      เปลี่ยนโต๊ะ {shops} ร้าน ·{' '}
+      <b className='text-foreground'>{countsText(sum)}</b> โต๊ะ
+    </p>
   )
 }
 
