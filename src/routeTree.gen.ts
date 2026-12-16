@@ -26,6 +26,7 @@ import { Route as AdminAuthenticatedSettingsRouteRouteImport } from './routes/ad
 import { Route as AdminAuthenticatedVisitorsIndexRouteImport } from './routes/admin/_authenticated/visitors/index'
 import { Route as AdminAuthenticatedSlip2goIndexRouteImport } from './routes/admin/_authenticated/slip2go/index'
 import { Route as AdminAuthenticatedSettingsIndexRouteImport } from './routes/admin/_authenticated/settings/index'
+import { Route as AdminAuthenticatedLineupIndexRouteImport } from './routes/admin/_authenticated/lineup/index'
 import { Route as AdminAuthenticatedFlowIndexRouteImport } from './routes/admin/_authenticated/flow/index'
 import { Route as AdminAuthenticatedEventsIndexRouteImport } from './routes/admin/_authenticated/events/index'
 import { Route as AdminAuthenticatedEmailIndexRouteImport } from './routes/admin/_authenticated/email/index'
@@ -130,6 +131,12 @@ const AdminAuthenticatedSettingsIndexRoute =
     id: '/',
     path: '/',
     getParentRoute: () => AdminAuthenticatedSettingsRouteRoute,
+  } as any)
+const AdminAuthenticatedLineupIndexRoute =
+  AdminAuthenticatedLineupIndexRouteImport.update({
+    id: '/lineup/',
+    path: '/lineup/',
+    getParentRoute: () => AdminAuthenticatedRouteRoute,
   } as any)
 const AdminAuthenticatedFlowIndexRoute =
   AdminAuthenticatedFlowIndexRouteImport.update({
@@ -250,6 +257,7 @@ export interface FileRoutesByFullPath {
   '/admin/email/': typeof AdminAuthenticatedEmailIndexRoute
   '/admin/events/': typeof AdminAuthenticatedEventsIndexRoute
   '/admin/flow/': typeof AdminAuthenticatedFlowIndexRoute
+  '/admin/lineup/': typeof AdminAuthenticatedLineupIndexRoute
   '/admin/settings/': typeof AdminAuthenticatedSettingsIndexRoute
   '/admin/slip2go/': typeof AdminAuthenticatedSlip2goIndexRoute
   '/admin/visitors/': typeof AdminAuthenticatedVisitorsIndexRoute
@@ -282,6 +290,7 @@ export interface FileRoutesByTo {
   '/admin/email': typeof AdminAuthenticatedEmailIndexRoute
   '/admin/events': typeof AdminAuthenticatedEventsIndexRoute
   '/admin/flow': typeof AdminAuthenticatedFlowIndexRoute
+  '/admin/lineup': typeof AdminAuthenticatedLineupIndexRoute
   '/admin/settings': typeof AdminAuthenticatedSettingsIndexRoute
   '/admin/slip2go': typeof AdminAuthenticatedSlip2goIndexRoute
   '/admin/visitors': typeof AdminAuthenticatedVisitorsIndexRoute
@@ -317,6 +326,7 @@ export interface FileRoutesById {
   '/admin/_authenticated/email/': typeof AdminAuthenticatedEmailIndexRoute
   '/admin/_authenticated/events/': typeof AdminAuthenticatedEventsIndexRoute
   '/admin/_authenticated/flow/': typeof AdminAuthenticatedFlowIndexRoute
+  '/admin/_authenticated/lineup/': typeof AdminAuthenticatedLineupIndexRoute
   '/admin/_authenticated/settings/': typeof AdminAuthenticatedSettingsIndexRoute
   '/admin/_authenticated/slip2go/': typeof AdminAuthenticatedSlip2goIndexRoute
   '/admin/_authenticated/visitors/': typeof AdminAuthenticatedVisitorsIndexRoute
@@ -353,6 +363,7 @@ export interface FileRouteTypes {
     | '/admin/email/'
     | '/admin/events/'
     | '/admin/flow/'
+    | '/admin/lineup/'
     | '/admin/settings/'
     | '/admin/slip2go/'
     | '/admin/visitors/'
@@ -385,6 +396,7 @@ export interface FileRouteTypes {
     | '/admin/email'
     | '/admin/events'
     | '/admin/flow'
+    | '/admin/lineup'
     | '/admin/settings'
     | '/admin/slip2go'
     | '/admin/visitors'
@@ -419,6 +431,7 @@ export interface FileRouteTypes {
     | '/admin/_authenticated/email/'
     | '/admin/_authenticated/events/'
     | '/admin/_authenticated/flow/'
+    | '/admin/_authenticated/lineup/'
     | '/admin/_authenticated/settings/'
     | '/admin/_authenticated/slip2go/'
     | '/admin/_authenticated/visitors/'
@@ -561,6 +574,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/settings/'
       preLoaderRoute: typeof AdminAuthenticatedSettingsIndexRouteImport
       parentRoute: typeof AdminAuthenticatedSettingsRouteRoute
+    }
+    '/admin/_authenticated/lineup/': {
+      id: '/admin/_authenticated/lineup/'
+      path: '/lineup'
+      fullPath: '/admin/lineup/'
+      preLoaderRoute: typeof AdminAuthenticatedLineupIndexRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
     }
     '/admin/_authenticated/flow/': {
       id: '/admin/_authenticated/flow/'
@@ -708,6 +728,7 @@ interface AdminAuthenticatedRouteRouteChildren {
   AdminAuthenticatedEmailIndexRoute: typeof AdminAuthenticatedEmailIndexRoute
   AdminAuthenticatedEventsIndexRoute: typeof AdminAuthenticatedEventsIndexRoute
   AdminAuthenticatedFlowIndexRoute: typeof AdminAuthenticatedFlowIndexRoute
+  AdminAuthenticatedLineupIndexRoute: typeof AdminAuthenticatedLineupIndexRoute
   AdminAuthenticatedSlip2goIndexRoute: typeof AdminAuthenticatedSlip2goIndexRoute
   AdminAuthenticatedVisitorsIndexRoute: typeof AdminAuthenticatedVisitorsIndexRoute
   AdminAuthenticatedEventsEventIdLayoutRoute: typeof AdminAuthenticatedEventsEventIdLayoutRoute
@@ -728,6 +749,7 @@ const AdminAuthenticatedRouteRouteChildren: AdminAuthenticatedRouteRouteChildren
     AdminAuthenticatedEmailIndexRoute: AdminAuthenticatedEmailIndexRoute,
     AdminAuthenticatedEventsIndexRoute: AdminAuthenticatedEventsIndexRoute,
     AdminAuthenticatedFlowIndexRoute: AdminAuthenticatedFlowIndexRoute,
+    AdminAuthenticatedLineupIndexRoute: AdminAuthenticatedLineupIndexRoute,
     AdminAuthenticatedSlip2goIndexRoute: AdminAuthenticatedSlip2goIndexRoute,
     AdminAuthenticatedVisitorsIndexRoute: AdminAuthenticatedVisitorsIndexRoute,
     AdminAuthenticatedEventsEventIdLayoutRoute:
