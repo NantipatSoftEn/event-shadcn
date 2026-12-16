@@ -13,6 +13,7 @@ import {
   Ticket,
   CalendarDays,
   ChartColumn,
+  LayoutGrid,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -67,6 +68,11 @@ export const sidebarData: SidebarData = {
           title: 'ปฏิทินการจอง',
           url: '/admin/calendar',
           icon: CalendarDays,
+        },
+        {
+          title: 'สรุปร้านค้า',
+          url: '/admin/lineup',
+          icon: LayoutGrid,
         },
         {
           title: 'สถิติผู้เข้าชม',
