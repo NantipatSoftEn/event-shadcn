@@ -14,6 +14,7 @@ import {
   CalendarDays,
   ChartColumn,
   LayoutGrid,
+  ClipboardList,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -73,6 +74,11 @@ export const sidebarData: SidebarData = {
           title: 'สรุปร้านค้า',
           url: '/admin/lineup',
           icon: LayoutGrid,
+        },
+        {
+          title: 'แบบประเมิน',
+          url: '/admin/surveys',
+          icon: ClipboardList,
         },
         {
           title: 'สถิติผู้เข้าชม',
