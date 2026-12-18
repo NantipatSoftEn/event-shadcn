@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as PayIndexRouteImport } from './routes/pay/index'
 import { Route as BookIndexRouteImport } from './routes/book/index'
+import { Route as SurveyCodeRouteImport } from './routes/survey/$code'
 import { Route as PayTokenRouteImport } from './routes/pay/$token'
 import { Route as BookSlugRouteImport } from './routes/book/$slug'
 import { Route as AdminSignInRouteImport } from './routes/admin/sign-in'
@@ -24,6 +25,7 @@ import { Route as AdminAuthenticatedRouteRouteImport } from './routes/admin/_aut
 import { Route as AdminAuthenticatedIndexRouteImport } from './routes/admin/_authenticated/index'
 import { Route as AdminAuthenticatedSettingsRouteRouteImport } from './routes/admin/_authenticated/settings/route'
 import { Route as AdminAuthenticatedVisitorsIndexRouteImport } from './routes/admin/_authenticated/visitors/index'
+import { Route as AdminAuthenticatedSurveysIndexRouteImport } from './routes/admin/_authenticated/surveys/index'
 import { Route as AdminAuthenticatedSlip2goIndexRouteImport } from './routes/admin/_authenticated/slip2go/index'
 import { Route as AdminAuthenticatedSettingsIndexRouteImport } from './routes/admin/_authenticated/settings/index'
 import { Route as AdminAuthenticatedLineupIndexRouteImport } from './routes/admin/_authenticated/lineup/index'
@@ -34,6 +36,7 @@ import { Route as AdminAuthenticatedCalendarIndexRouteImport } from './routes/ad
 import { Route as AdminAuthenticatedBookingsIndexRouteImport } from './routes/admin/_authenticated/bookings/index'
 import { Route as AdminAuthenticatedBookIndexRouteImport } from './routes/admin/_authenticated/book/index'
 import { Route as AdminAuthenticatedAdminsIndexRouteImport } from './routes/admin/_authenticated/admins/index'
+import { Route as AdminAuthenticatedSurveysSurveyIdRouteImport } from './routes/admin/_authenticated/surveys/$surveyId'
 import { Route as AdminAuthenticatedSettingsNotificationsRouteImport } from './routes/admin/_authenticated/settings/notifications'
 import { Route as AdminAuthenticatedSettingsDisplayRouteImport } from './routes/admin/_authenticated/settings/display'
 import { Route as AdminAuthenticatedSettingsAppearanceRouteImport } from './routes/admin/_authenticated/settings/appearance'
@@ -56,6 +59,11 @@ const PayIndexRoute = PayIndexRouteImport.update({
 const BookIndexRoute = BookIndexRouteImport.update({
   id: '/book/',
   path: '/book/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SurveyCodeRoute = SurveyCodeRouteImport.update({
+  id: '/survey/$code',
+  path: '/survey/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PayTokenRoute = PayTokenRouteImport.update({
@@ -120,6 +128,12 @@ const AdminAuthenticatedVisitorsIndexRoute =
     path: '/visitors/',
     getParentRoute: () => AdminAuthenticatedRouteRoute,
   } as any)
+const AdminAuthenticatedSurveysIndexRoute =
+  AdminAuthenticatedSurveysIndexRouteImport.update({
+    id: '/surveys/',
+    path: '/surveys/',
+    getParentRoute: () => AdminAuthenticatedRouteRoute,
+  } as any)
 const AdminAuthenticatedSlip2goIndexRoute =
   AdminAuthenticatedSlip2goIndexRouteImport.update({
     id: '/slip2go/',
@@ -178,6 +192,12 @@ const AdminAuthenticatedAdminsIndexRoute =
   AdminAuthenticatedAdminsIndexRouteImport.update({
     id: '/admins/',
     path: '/admins/',
+    getParentRoute: () => AdminAuthenticatedRouteRoute,
+  } as any)
+const AdminAuthenticatedSurveysSurveyIdRoute =
+  AdminAuthenticatedSurveysSurveyIdRouteImport.update({
+    id: '/surveys/$surveyId',
+    path: '/surveys/$surveyId',
     getParentRoute: () => AdminAuthenticatedRouteRoute,
   } as any)
 const AdminAuthenticatedSettingsNotificationsRoute =
@@ -240,6 +260,7 @@ export interface FileRoutesByFullPath {
   '/admin/sign-in': typeof AdminSignInRoute
   '/book/$slug': typeof BookSlugRoute
   '/pay/$token': typeof PayTokenRoute
+  '/survey/$code': typeof SurveyCodeRoute
   '/book/': typeof BookIndexRoute
   '/pay/': typeof PayIndexRoute
   '/admin/settings': typeof AdminAuthenticatedSettingsRouteRouteWithChildren
@@ -250,6 +271,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings/appearance': typeof AdminAuthenticatedSettingsAppearanceRoute
   '/admin/settings/display': typeof AdminAuthenticatedSettingsDisplayRoute
   '/admin/settings/notifications': typeof AdminAuthenticatedSettingsNotificationsRoute
+  '/admin/surveys/$surveyId': typeof AdminAuthenticatedSurveysSurveyIdRoute
   '/admin/admins/': typeof AdminAuthenticatedAdminsIndexRoute
   '/admin/book/': typeof AdminAuthenticatedBookIndexRoute
   '/admin/bookings/': typeof AdminAuthenticatedBookingsIndexRoute
@@ -260,6 +282,7 @@ export interface FileRoutesByFullPath {
   '/admin/lineup/': typeof AdminAuthenticatedLineupIndexRoute
   '/admin/settings/': typeof AdminAuthenticatedSettingsIndexRoute
   '/admin/slip2go/': typeof AdminAuthenticatedSlip2goIndexRoute
+  '/admin/surveys/': typeof AdminAuthenticatedSurveysIndexRoute
   '/admin/visitors/': typeof AdminAuthenticatedVisitorsIndexRoute
   '/admin/events/$eventId/layout': typeof AdminAuthenticatedEventsEventIdLayoutRoute
   '/admin/events/$eventId/': typeof AdminAuthenticatedEventsEventIdIndexRoute
@@ -274,6 +297,7 @@ export interface FileRoutesByTo {
   '/admin/sign-in': typeof AdminSignInRoute
   '/book/$slug': typeof BookSlugRoute
   '/pay/$token': typeof PayTokenRoute
+  '/survey/$code': typeof SurveyCodeRoute
   '/book': typeof BookIndexRoute
   '/pay': typeof PayIndexRoute
   '/admin': typeof AdminAuthenticatedIndexRoute
@@ -283,6 +307,7 @@ export interface FileRoutesByTo {
   '/admin/settings/appearance': typeof AdminAuthenticatedSettingsAppearanceRoute
   '/admin/settings/display': typeof AdminAuthenticatedSettingsDisplayRoute
   '/admin/settings/notifications': typeof AdminAuthenticatedSettingsNotificationsRoute
+  '/admin/surveys/$surveyId': typeof AdminAuthenticatedSurveysSurveyIdRoute
   '/admin/admins': typeof AdminAuthenticatedAdminsIndexRoute
   '/admin/book': typeof AdminAuthenticatedBookIndexRoute
   '/admin/bookings': typeof AdminAuthenticatedBookingsIndexRoute
@@ -293,6 +318,7 @@ export interface FileRoutesByTo {
   '/admin/lineup': typeof AdminAuthenticatedLineupIndexRoute
   '/admin/settings': typeof AdminAuthenticatedSettingsIndexRoute
   '/admin/slip2go': typeof AdminAuthenticatedSlip2goIndexRoute
+  '/admin/surveys': typeof AdminAuthenticatedSurveysIndexRoute
   '/admin/visitors': typeof AdminAuthenticatedVisitorsIndexRoute
   '/admin/events/$eventId/layout': typeof AdminAuthenticatedEventsEventIdLayoutRoute
   '/admin/events/$eventId': typeof AdminAuthenticatedEventsEventIdIndexRoute
@@ -309,6 +335,7 @@ export interface FileRoutesById {
   '/admin/sign-in': typeof AdminSignInRoute
   '/book/$slug': typeof BookSlugRoute
   '/pay/$token': typeof PayTokenRoute
+  '/survey/$code': typeof SurveyCodeRoute
   '/book/': typeof BookIndexRoute
   '/pay/': typeof PayIndexRoute
   '/admin/_authenticated/settings': typeof AdminAuthenticatedSettingsRouteRouteWithChildren
@@ -319,6 +346,7 @@ export interface FileRoutesById {
   '/admin/_authenticated/settings/appearance': typeof AdminAuthenticatedSettingsAppearanceRoute
   '/admin/_authenticated/settings/display': typeof AdminAuthenticatedSettingsDisplayRoute
   '/admin/_authenticated/settings/notifications': typeof AdminAuthenticatedSettingsNotificationsRoute
+  '/admin/_authenticated/surveys/$surveyId': typeof AdminAuthenticatedSurveysSurveyIdRoute
   '/admin/_authenticated/admins/': typeof AdminAuthenticatedAdminsIndexRoute
   '/admin/_authenticated/book/': typeof AdminAuthenticatedBookIndexRoute
   '/admin/_authenticated/bookings/': typeof AdminAuthenticatedBookingsIndexRoute
@@ -329,6 +357,7 @@ export interface FileRoutesById {
   '/admin/_authenticated/lineup/': typeof AdminAuthenticatedLineupIndexRoute
   '/admin/_authenticated/settings/': typeof AdminAuthenticatedSettingsIndexRoute
   '/admin/_authenticated/slip2go/': typeof AdminAuthenticatedSlip2goIndexRoute
+  '/admin/_authenticated/surveys/': typeof AdminAuthenticatedSurveysIndexRoute
   '/admin/_authenticated/visitors/': typeof AdminAuthenticatedVisitorsIndexRoute
   '/admin/_authenticated/events/$eventId/layout': typeof AdminAuthenticatedEventsEventIdLayoutRoute
   '/admin/_authenticated/events/$eventId/': typeof AdminAuthenticatedEventsEventIdIndexRoute
@@ -346,6 +375,7 @@ export interface FileRouteTypes {
     | '/admin/sign-in'
     | '/book/$slug'
     | '/pay/$token'
+    | '/survey/$code'
     | '/book/'
     | '/pay/'
     | '/admin/settings'
@@ -356,6 +386,7 @@ export interface FileRouteTypes {
     | '/admin/settings/appearance'
     | '/admin/settings/display'
     | '/admin/settings/notifications'
+    | '/admin/surveys/$surveyId'
     | '/admin/admins/'
     | '/admin/book/'
     | '/admin/bookings/'
@@ -366,6 +397,7 @@ export interface FileRouteTypes {
     | '/admin/lineup/'
     | '/admin/settings/'
     | '/admin/slip2go/'
+    | '/admin/surveys/'
     | '/admin/visitors/'
     | '/admin/events/$eventId/layout'
     | '/admin/events/$eventId/'
@@ -380,6 +412,7 @@ export interface FileRouteTypes {
     | '/admin/sign-in'
     | '/book/$slug'
     | '/pay/$token'
+    | '/survey/$code'
     | '/book'
     | '/pay'
     | '/admin'
@@ -389,6 +422,7 @@ export interface FileRouteTypes {
     | '/admin/settings/appearance'
     | '/admin/settings/display'
     | '/admin/settings/notifications'
+    | '/admin/surveys/$surveyId'
     | '/admin/admins'
     | '/admin/book'
     | '/admin/bookings'
@@ -399,6 +433,7 @@ export interface FileRouteTypes {
     | '/admin/lineup'
     | '/admin/settings'
     | '/admin/slip2go'
+    | '/admin/surveys'
     | '/admin/visitors'
     | '/admin/events/$eventId/layout'
     | '/admin/events/$eventId'
@@ -414,6 +449,7 @@ export interface FileRouteTypes {
     | '/admin/sign-in'
     | '/book/$slug'
     | '/pay/$token'
+    | '/survey/$code'
     | '/book/'
     | '/pay/'
     | '/admin/_authenticated/settings'
@@ -424,6 +460,7 @@ export interface FileRouteTypes {
     | '/admin/_authenticated/settings/appearance'
     | '/admin/_authenticated/settings/display'
     | '/admin/_authenticated/settings/notifications'
+    | '/admin/_authenticated/surveys/$surveyId'
     | '/admin/_authenticated/admins/'
     | '/admin/_authenticated/book/'
     | '/admin/_authenticated/bookings/'
@@ -434,6 +471,7 @@ export interface FileRouteTypes {
     | '/admin/_authenticated/lineup/'
     | '/admin/_authenticated/settings/'
     | '/admin/_authenticated/slip2go/'
+    | '/admin/_authenticated/surveys/'
     | '/admin/_authenticated/visitors/'
     | '/admin/_authenticated/events/$eventId/layout'
     | '/admin/_authenticated/events/$eventId/'
@@ -450,6 +488,7 @@ export interface RootRouteChildren {
   AdminSignInRoute: typeof AdminSignInRoute
   BookSlugRoute: typeof BookSlugRoute
   PayTokenRoute: typeof PayTokenRoute
+  SurveyCodeRoute: typeof SurveyCodeRoute
   BookIndexRoute: typeof BookIndexRoute
   PayIndexRoute: typeof PayIndexRoute
 }
@@ -475,6 +514,13 @@ declare module '@tanstack/react-router' {
       path: '/book'
       fullPath: '/book/'
       preLoaderRoute: typeof BookIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/survey/$code': {
+      id: '/survey/$code'
+      path: '/survey/$code'
+      fullPath: '/survey/$code'
+      preLoaderRoute: typeof SurveyCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pay/$token': {
@@ -561,6 +607,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAuthenticatedVisitorsIndexRouteImport
       parentRoute: typeof AdminAuthenticatedRouteRoute
     }
+    '/admin/_authenticated/surveys/': {
+      id: '/admin/_authenticated/surveys/'
+      path: '/surveys'
+      fullPath: '/admin/surveys/'
+      preLoaderRoute: typeof AdminAuthenticatedSurveysIndexRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
+    }
     '/admin/_authenticated/slip2go/': {
       id: '/admin/_authenticated/slip2go/'
       path: '/slip2go'
@@ -629,6 +682,13 @@ declare module '@tanstack/react-router' {
       path: '/admins'
       fullPath: '/admin/admins/'
       preLoaderRoute: typeof AdminAuthenticatedAdminsIndexRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
+    }
+    '/admin/_authenticated/surveys/$surveyId': {
+      id: '/admin/_authenticated/surveys/$surveyId'
+      path: '/surveys/$surveyId'
+      fullPath: '/admin/surveys/$surveyId'
+      preLoaderRoute: typeof AdminAuthenticatedSurveysSurveyIdRouteImport
       parentRoute: typeof AdminAuthenticatedRouteRoute
     }
     '/admin/_authenticated/settings/notifications': {
@@ -721,6 +781,7 @@ interface AdminAuthenticatedRouteRouteChildren {
   AdminAuthenticatedIndexRoute: typeof AdminAuthenticatedIndexRoute
   AdminAuthenticatedBookSlugRoute: typeof AdminAuthenticatedBookSlugRoute
   AdminAuthenticatedErrorsErrorRoute: typeof AdminAuthenticatedErrorsErrorRoute
+  AdminAuthenticatedSurveysSurveyIdRoute: typeof AdminAuthenticatedSurveysSurveyIdRoute
   AdminAuthenticatedAdminsIndexRoute: typeof AdminAuthenticatedAdminsIndexRoute
   AdminAuthenticatedBookIndexRoute: typeof AdminAuthenticatedBookIndexRoute
   AdminAuthenticatedBookingsIndexRoute: typeof AdminAuthenticatedBookingsIndexRoute
@@ -730,6 +791,7 @@ interface AdminAuthenticatedRouteRouteChildren {
   AdminAuthenticatedFlowIndexRoute: typeof AdminAuthenticatedFlowIndexRoute
   AdminAuthenticatedLineupIndexRoute: typeof AdminAuthenticatedLineupIndexRoute
   AdminAuthenticatedSlip2goIndexRoute: typeof AdminAuthenticatedSlip2goIndexRoute
+  AdminAuthenticatedSurveysIndexRoute: typeof AdminAuthenticatedSurveysIndexRoute
   AdminAuthenticatedVisitorsIndexRoute: typeof AdminAuthenticatedVisitorsIndexRoute
   AdminAuthenticatedEventsEventIdLayoutRoute: typeof AdminAuthenticatedEventsEventIdLayoutRoute
   AdminAuthenticatedEventsEventIdIndexRoute: typeof AdminAuthenticatedEventsEventIdIndexRoute
@@ -742,6 +804,8 @@ const AdminAuthenticatedRouteRouteChildren: AdminAuthenticatedRouteRouteChildren
     AdminAuthenticatedIndexRoute: AdminAuthenticatedIndexRoute,
     AdminAuthenticatedBookSlugRoute: AdminAuthenticatedBookSlugRoute,
     AdminAuthenticatedErrorsErrorRoute: AdminAuthenticatedErrorsErrorRoute,
+    AdminAuthenticatedSurveysSurveyIdRoute:
+      AdminAuthenticatedSurveysSurveyIdRoute,
     AdminAuthenticatedAdminsIndexRoute: AdminAuthenticatedAdminsIndexRoute,
     AdminAuthenticatedBookIndexRoute: AdminAuthenticatedBookIndexRoute,
     AdminAuthenticatedBookingsIndexRoute: AdminAuthenticatedBookingsIndexRoute,
@@ -751,6 +815,7 @@ const AdminAuthenticatedRouteRouteChildren: AdminAuthenticatedRouteRouteChildren
     AdminAuthenticatedFlowIndexRoute: AdminAuthenticatedFlowIndexRoute,
     AdminAuthenticatedLineupIndexRoute: AdminAuthenticatedLineupIndexRoute,
     AdminAuthenticatedSlip2goIndexRoute: AdminAuthenticatedSlip2goIndexRoute,
+    AdminAuthenticatedSurveysIndexRoute: AdminAuthenticatedSurveysIndexRoute,
     AdminAuthenticatedVisitorsIndexRoute: AdminAuthenticatedVisitorsIndexRoute,
     AdminAuthenticatedEventsEventIdLayoutRoute:
       AdminAuthenticatedEventsEventIdLayoutRoute,
@@ -774,6 +839,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminSignInRoute: AdminSignInRoute,
   BookSlugRoute: BookSlugRoute,
   PayTokenRoute: PayTokenRoute,
+  SurveyCodeRoute: SurveyCodeRoute,
   BookIndexRoute: BookIndexRoute,
   PayIndexRoute: PayIndexRoute,
 }
