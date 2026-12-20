@@ -33,6 +33,7 @@ import { Route as AdminAuthenticatedFlowIndexRouteImport } from './routes/admin/
 import { Route as AdminAuthenticatedEventsIndexRouteImport } from './routes/admin/_authenticated/events/index'
 import { Route as AdminAuthenticatedEmailIndexRouteImport } from './routes/admin/_authenticated/email/index'
 import { Route as AdminAuthenticatedCustomersIndexRouteImport } from './routes/admin/_authenticated/customers/index'
+import { Route as AdminAuthenticatedCheckinIndexRouteImport } from './routes/admin/_authenticated/checkin/index'
 import { Route as AdminAuthenticatedCalendarIndexRouteImport } from './routes/admin/_authenticated/calendar/index'
 import { Route as AdminAuthenticatedBookingsIndexRouteImport } from './routes/admin/_authenticated/bookings/index'
 import { Route as AdminAuthenticatedBookIndexRouteImport } from './routes/admin/_authenticated/book/index'
@@ -177,6 +178,12 @@ const AdminAuthenticatedCustomersIndexRoute =
     path: '/customers/',
     getParentRoute: () => AdminAuthenticatedRouteRoute,
   } as any)
+const AdminAuthenticatedCheckinIndexRoute =
+  AdminAuthenticatedCheckinIndexRouteImport.update({
+    id: '/checkin/',
+    path: '/checkin/',
+    getParentRoute: () => AdminAuthenticatedRouteRoute,
+  } as any)
 const AdminAuthenticatedCalendarIndexRoute =
   AdminAuthenticatedCalendarIndexRouteImport.update({
     id: '/calendar/',
@@ -283,6 +290,7 @@ export interface FileRoutesByFullPath {
   '/admin/book/': typeof AdminAuthenticatedBookIndexRoute
   '/admin/bookings/': typeof AdminAuthenticatedBookingsIndexRoute
   '/admin/calendar/': typeof AdminAuthenticatedCalendarIndexRoute
+  '/admin/checkin/': typeof AdminAuthenticatedCheckinIndexRoute
   '/admin/customers/': typeof AdminAuthenticatedCustomersIndexRoute
   '/admin/email/': typeof AdminAuthenticatedEmailIndexRoute
   '/admin/events/': typeof AdminAuthenticatedEventsIndexRoute
@@ -320,6 +328,7 @@ export interface FileRoutesByTo {
   '/admin/book': typeof AdminAuthenticatedBookIndexRoute
   '/admin/bookings': typeof AdminAuthenticatedBookingsIndexRoute
   '/admin/calendar': typeof AdminAuthenticatedCalendarIndexRoute
+  '/admin/checkin': typeof AdminAuthenticatedCheckinIndexRoute
   '/admin/customers': typeof AdminAuthenticatedCustomersIndexRoute
   '/admin/email': typeof AdminAuthenticatedEmailIndexRoute
   '/admin/events': typeof AdminAuthenticatedEventsIndexRoute
@@ -360,6 +369,7 @@ export interface FileRoutesById {
   '/admin/_authenticated/book/': typeof AdminAuthenticatedBookIndexRoute
   '/admin/_authenticated/bookings/': typeof AdminAuthenticatedBookingsIndexRoute
   '/admin/_authenticated/calendar/': typeof AdminAuthenticatedCalendarIndexRoute
+  '/admin/_authenticated/checkin/': typeof AdminAuthenticatedCheckinIndexRoute
   '/admin/_authenticated/customers/': typeof AdminAuthenticatedCustomersIndexRoute
   '/admin/_authenticated/email/': typeof AdminAuthenticatedEmailIndexRoute
   '/admin/_authenticated/events/': typeof AdminAuthenticatedEventsIndexRoute
@@ -401,6 +411,7 @@ export interface FileRouteTypes {
     | '/admin/book/'
     | '/admin/bookings/'
     | '/admin/calendar/'
+    | '/admin/checkin/'
     | '/admin/customers/'
     | '/admin/email/'
     | '/admin/events/'
@@ -438,6 +449,7 @@ export interface FileRouteTypes {
     | '/admin/book'
     | '/admin/bookings'
     | '/admin/calendar'
+    | '/admin/checkin'
     | '/admin/customers'
     | '/admin/email'
     | '/admin/events'
@@ -477,6 +489,7 @@ export interface FileRouteTypes {
     | '/admin/_authenticated/book/'
     | '/admin/_authenticated/bookings/'
     | '/admin/_authenticated/calendar/'
+    | '/admin/_authenticated/checkin/'
     | '/admin/_authenticated/customers/'
     | '/admin/_authenticated/email/'
     | '/admin/_authenticated/events/'
@@ -676,6 +689,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAuthenticatedCustomersIndexRouteImport
       parentRoute: typeof AdminAuthenticatedRouteRoute
     }
+    '/admin/_authenticated/checkin/': {
+      id: '/admin/_authenticated/checkin/'
+      path: '/checkin'
+      fullPath: '/admin/checkin/'
+      preLoaderRoute: typeof AdminAuthenticatedCheckinIndexRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
+    }
     '/admin/_authenticated/calendar/': {
       id: '/admin/_authenticated/calendar/'
       path: '/calendar'
@@ -806,6 +826,7 @@ interface AdminAuthenticatedRouteRouteChildren {
   AdminAuthenticatedBookIndexRoute: typeof AdminAuthenticatedBookIndexRoute
   AdminAuthenticatedBookingsIndexRoute: typeof AdminAuthenticatedBookingsIndexRoute
   AdminAuthenticatedCalendarIndexRoute: typeof AdminAuthenticatedCalendarIndexRoute
+  AdminAuthenticatedCheckinIndexRoute: typeof AdminAuthenticatedCheckinIndexRoute
   AdminAuthenticatedCustomersIndexRoute: typeof AdminAuthenticatedCustomersIndexRoute
   AdminAuthenticatedEmailIndexRoute: typeof AdminAuthenticatedEmailIndexRoute
   AdminAuthenticatedEventsIndexRoute: typeof AdminAuthenticatedEventsIndexRoute
@@ -831,6 +852,7 @@ const AdminAuthenticatedRouteRouteChildren: AdminAuthenticatedRouteRouteChildren
     AdminAuthenticatedBookIndexRoute: AdminAuthenticatedBookIndexRoute,
     AdminAuthenticatedBookingsIndexRoute: AdminAuthenticatedBookingsIndexRoute,
     AdminAuthenticatedCalendarIndexRoute: AdminAuthenticatedCalendarIndexRoute,
+    AdminAuthenticatedCheckinIndexRoute: AdminAuthenticatedCheckinIndexRoute,
     AdminAuthenticatedCustomersIndexRoute:
       AdminAuthenticatedCustomersIndexRoute,
     AdminAuthenticatedEmailIndexRoute: AdminAuthenticatedEmailIndexRoute,

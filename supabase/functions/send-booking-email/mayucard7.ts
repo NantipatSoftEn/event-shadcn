@@ -8,6 +8,7 @@ import {
   priceLines,
 } from './template.ts'
 import { fill, htmlLang, type Lang, moneyIn } from './i18n.ts'
+import { checkinQrHtml, checkinText } from './checkin.ts'
 
 export const M7 = {
   title: 'MAYUCARD 7',
@@ -162,12 +163,15 @@ export function missingM7(b: EmailBooking): string[] {
 /**
  * @param qrUrl public URL of the LINE group QR image
  * @param logoUrl public URL of the MAYUCARD logo; without it the header is text only
+ * @param checkinQr src of the shop's check-in QR image (cid:... when sent, data:... in a preview);
+ *   without it the registration section is text only
  */
 export function renderMayucard7(
   b: EmailBooking,
   qrUrl: string,
   logoUrl?: string,
-  lang: Lang = 'th'
+  lang: Lang = 'th',
+  checkinQr?: string
 ): RenderedEmail {
   const t = M7_T[lang]
   const money = (n: number) => bahtM7(n, lang)
@@ -291,7 +295,15 @@ ${section(
 
 ${section(
   t.register,
-  `<div style="font-size:16px;line-height:25px;color:${INK};">${t.registerBody}</div>`
+  `<div style="font-size:16px;line-height:25px;color:${INK};">${t.registerBody}</div>${
+    checkinQr
+      ? checkinQrHtml(checkinQr, b.booking_no, lang, {
+          accent: RED,
+          ink: INK,
+          muted: MUTED,
+        })
+      : ''
+  }`
 )}
 
 <tr><td align="center" style="padding:22px 24px 8px;">
@@ -342,6 +354,7 @@ ${section(
     t.nameInGroupShort,
     '',
     t.registerBody,
+    ...(checkinQr ? checkinText(lang) : []),
     '',
     fill(t.seeYou, { title: M7.title }),
     'MAYUCARD ORGANIZING TEAM',

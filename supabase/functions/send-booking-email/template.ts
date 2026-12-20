@@ -1,5 +1,6 @@
 // Booking confirmation email: pure functions, no Deno or network, so it can be unit tested.
 import { fill, htmlLang, type Lang, moneyIn } from './i18n.ts'
+import { checkinQrHtml, checkinText } from './checkin.ts'
 
 export type EmailBooking = {
   booking_no: string
@@ -199,9 +200,11 @@ function phoneLink(v: string): string | null {
   return /^\+?\d{9,12}$/.test(digits) ? `tel:${digits}` : null
 }
 
+/** @param checkinQr src of the shop's check-in QR image (cid:... when sent, data:... in a preview) */
 export function renderConfirmation(
   b: EmailBooking,
-  lang: Lang = 'th'
+  lang: Lang = 'th',
+  checkinQr?: string
 ): RenderedEmail {
   const t = CONFIRM_T[lang]
   const money = (n: number) => baht(n, lang)
@@ -288,6 +291,11 @@ ${contactItems.map((c) => `<div>${c}</div>`).join('\n')}
 </td></tr>`
     : ''
 }
+${
+  checkinQr
+    ? `<tr><td style="padding:0 24px 20px;">${checkinQrHtml(checkinQr, b.booking_no, lang, { accent: BRAND, ink: '#18181b', muted: '#666666' })}</td></tr>`
+    : ''
+}
 <tr><td style="padding:0 24px 24px;font-size:12px;color:#888;text-align:center;">
 ${t.show}<br>${t.auto}
 </td></tr>
@@ -326,6 +334,7 @@ ${t.show}<br>${t.auto}
     if (contactEmail) lines.push(`${t.email}: ${contactEmail}`)
     if (contactLine) lines.push(`${t.lineOrPhone}: ${contactLine}`)
   }
+  if (checkinQr) lines.push('', ...checkinText(lang))
   lines.push('', t.show)
 
   return { subject: subjectFor(b, lang), html, text: lines.join('\n') }

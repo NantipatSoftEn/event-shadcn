@@ -14,6 +14,9 @@
 //      { action: 'survey_send', survey_id, booking_ids, note?, resend? }  -> survey link emails
 //        (one per customer email of the event; personal link /survey/<code>?r=<token>)
 //
+// Confirmation emails (and their test sends) carry the shop's check-in QR as an inline (cid:)
+// image; it opens /admin/checkin?t=<bookings.checkin_token> (Army 2026-12-21).
+//
 // Secrets: RESEND_API_KEY (required to send), EMAIL_FROM (optional), EMAIL_REDIRECT_TO (optional:
 // every email goes there instead), PUBLIC_SITE_URL (booking site, for pay-page links in the
 // partial-payment email), EMAIL_HOOK_SECRET (optional: else read from Vault through
@@ -25,6 +28,8 @@ import { renderPartial } from './partial.ts'
 import { renderReceived } from './received.ts'
 import { missingSurvey, renderSurvey, type SurveyEmail } from './survey.ts'
 import { type Lang, toLang } from './i18n.ts'
+import { CHECKIN_CID, checkinUrl } from './checkin.ts'
+import QRCode from 'npm:qrcode@1.5.4'
 
 const DOMAIN = 'event.impiko.com'
 const DAILY_LIMIT = 100
@@ -35,14 +40,40 @@ const LOGO_URL = `${PUBLIC}/${M7.logoPath}`
 type TemplateId = 'default' | 'mayucard7'
 const templateOf = (t: unknown): TemplateId => (t === 'default' ? 'default' : 'mayucard7')
 
-/** MAYUCARD 7 is the main template (Army 2026-12-05); preview/test can still pick 'default'. */
-function render(b: EmailBooking, t: TemplateId, lang: Lang) {
+/**
+ * MAYUCARD 7 is the main template (Army 2026-12-05); preview/test can still pick 'default'.
+ * @param checkinQr src of the shop's check-in QR (Army 2026-12-21): cid:... when sent, data:... in a preview
+ */
+function render(b: EmailBooking, t: TemplateId, lang: Lang, checkinQr?: string) {
   if (t === 'mayucard7')
     return {
-      ...renderMayucard7(b, QR_URL, LOGO_URL, lang),
+      ...renderMayucard7(b, QR_URL, LOGO_URL, lang, checkinQr),
       missing: missingM7(b),
     }
-  return { ...renderConfirmation(b, lang), missing: [] as string[] }
+  return { ...renderConfirmation(b, lang, checkinQr), missing: [] as string[] }
+}
+
+/** The booking's check-in QR as a PNG data URL (opens /admin/checkin?t=<token>). */
+async function checkinQrDataUrl(token: string): Promise<string> {
+  return await QRCode.toDataURL(checkinUrl(siteUrl(), token), {
+    width: 440,
+    margin: 2,
+    errorCorrectionLevel: 'M',
+  })
+}
+
+/** Inline (cid:) QR attachment for Resend, plus the src to put in the html. */
+async function checkinAttachment(token: string) {
+  const dataUrl = await checkinQrDataUrl(token)
+  return {
+    src: `cid:${CHECKIN_CID}`,
+    attachment: {
+      content: dataUrl.slice(dataUrl.indexOf(',') + 1),
+      filename: 'checkin-qr.png',
+      content_type: 'image/png',
+      content_id: CHECKIN_CID,
+    } satisfies Attachment,
+  }
 }
 
 const cors = {
@@ -99,6 +130,8 @@ type BookingRow = {
   status: string
   paid_amount: number
   pay_token: string
+  /** shop check-in QR token (column added 2026-12-22) */
+  checkin_token: string | null
   expires_at: string | null
   confirmed_at: string | null
   confirmation_email_sent_at: string | null
@@ -122,7 +155,7 @@ async function loadBooking(id: string): Promise<BookingRow | null> {
     .from('bookings')
     .select(
       'id, booking_no, customer_name, shop_name, email, total_amount, subtotal_amount, discount_amount, ' +
-        'is_free, power_fee, needs_power, status, paid_amount, pay_token, expires_at, confirmed_at, ' +
+        'is_free, power_fee, needs_power, status, paid_amount, pay_token, checkin_token, expires_at, confirmed_at, ' +
         'confirmation_email_sent_at, received_email_sent_at, locale, ' +
         'event:events(name, venue, starts_at, ends_at, contact_email, contact_line, installment_min_percent, installment_due_at), ' +
         'booking_tables(price, table:tables(code, zone:zones(name)))'
@@ -163,6 +196,12 @@ type Kind =
   | 'received'
   | 'survey'
   | 'survey_test'
+type Attachment = {
+  content: string
+  filename: string
+  content_type: string
+  content_id: string
+}
 type SendResult = {
   ok: boolean
   id: string | null
@@ -180,6 +219,7 @@ async function deliver(opts: {
   text: string
   replyTo: string | null
   idempotencyKey?: string
+  attachments?: Attachment[]
 }): Promise<SendResult> {
   const redirect = env('EMAIL_REDIRECT_TO')
   const to = redirect ?? opts.intended
@@ -215,6 +255,7 @@ async function deliver(opts: {
           html: opts.html,
           text: opts.text,
           ...(opts.replyTo && { reply_to: opts.replyTo }),
+          ...(opts.attachments?.length && { attachments: opts.attachments }),
         }),
       })
       const body = (await res.json().catch(() => ({}))) as {
@@ -255,20 +296,32 @@ async function deliver(opts: {
   return result
 }
 
+/** The check-in QR attachment; null (email still goes out without it) if it can't be made. */
+async function checkinFor(b: BookingRow) {
+  if (!b.checkin_token) return null
+  try {
+    return await checkinAttachment(b.checkin_token)
+  } catch {
+    return null
+  }
+}
+
 /** Send the confirmation (or a resend) and record the outcome on the booking. */
 async function sendForBooking(b: BookingRow, kind: 'confirmation' | 'resend') {
   // MAYUCARD 7 is the main template; fall back to the plain one only if required fields are missing.
   const lang = toLang(b.locale)
   const eb = toEmailBooking(b)
-  const m7 = render(eb, 'mayucard7', lang)
+  const qr = await checkinFor(b)
+  const m7 = render(eb, 'mayucard7', lang, qr?.src)
   const { missing: _missing, ...mail } = m7.missing.length
-    ? render(eb, 'default', lang)
+    ? render(eb, 'default', lang, qr?.src)
     : m7
   const r = await deliver({
     bookingId: b.id,
     kind,
     intended: b.email?.trim() || null,
     ...mail,
+    attachments: qr ? [qr.attachment] : undefined,
     replyTo: b.event?.contact_email?.trim() || null,
     // a booking can be confirmed again after a table change: one key per confirmation
     idempotencyKey:
@@ -830,13 +883,17 @@ Deno.serve(async (req) => {
 
     const template = templateOf(body.template)
     const lang = toLang(body.lang ?? b.locale)
-    if (body.action === 'preview')
-      return json({ template, lang, ...render(toEmailBooking(b), template, lang) })
+    if (body.action === 'preview') {
+      // the preview shows the QR inline (data:), a sent email attaches it (cid:)
+      const qr = b.checkin_token ? await checkinQrDataUrl(b.checkin_token) : undefined
+      return json({ template, lang, ...render(toEmailBooking(b), template, lang, qr) })
+    }
 
     if (body.action === 'test') {
       const to = body.to?.trim() ?? ''
       if (!isEmail(to)) return json({ error: 'อีเมลปลายทางไม่ถูกต้อง' }, 400)
-      const { missing, ...mail } = render(toEmailBooking(b), template, lang)
+      const qr = await checkinFor(b)
+      const { missing, ...mail } = render(toEmailBooking(b), template, lang, qr?.src)
       if (missing.length)
         return json({ error: `ข้อมูลไม่ครบ: ${missing.join(', ')}` }, 400)
       const r = await deliver({
@@ -846,6 +903,7 @@ Deno.serve(async (req) => {
         ...mail,
         subject: `[ทดสอบ] ${mail.subject}`,
         replyTo: b.event?.contact_email?.trim() || null,
+        attachments: qr ? [qr.attachment] : undefined,
       })
       return json(r)
     }
