@@ -431,7 +431,7 @@ function SendSurveyDialog({
               maxLength={1000}
               value={note}
               disabled={sending}
-              placeholder='เช่น ตอบภายใน 31 ธ.ค. ลุ้นรับส่วนลดค่าบูธงานหน้า'
+              placeholder='เช่น รบกวนตอบภายในวันที่ 31 ธ.ค.'
               onChange={(e) => setNote(e.target.value)}
             />
             <p className='text-xs text-muted-foreground'>
