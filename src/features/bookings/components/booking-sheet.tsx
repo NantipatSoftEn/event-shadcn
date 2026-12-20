@@ -47,6 +47,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { checkSlip } from '@/features/booking/api'
 import { checkLogo, LOGO_MIN } from '@/features/booking/logo-check'
+import { CheckinQrBox } from '@/features/checkin/qr-box'
 import { useResendConfirmation } from '@/features/email-test/api'
 import { StatusBadge } from '@/features/events/components/status-badge'
 import {
@@ -240,6 +241,7 @@ export function BookingSheet({
 
               <EmailStatusBox booking={b} />
               <SurveyEmailBox booking={b} />
+              <CheckinQrBox booking={b} />
 
               <LogoBox
                 key={b.id}

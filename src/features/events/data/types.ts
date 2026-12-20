@@ -190,6 +190,8 @@ export type Booking = {
   payment_flag: 'stranded' | null
   /** secret for the customer's pay page /pay/<token> */
   pay_token: string
+  /** shop check-in QR token: the QR opens /admin/checkin?t=<token> (added 2026-12-22) */
+  checkin_token?: string
   created_at: string
   /** last change to the row (any column) */
   updated_at: string

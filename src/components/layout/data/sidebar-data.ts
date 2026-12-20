@@ -16,6 +16,7 @@ import {
   LayoutGrid,
   ClipboardList,
   Contact,
+  QrCode,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -75,6 +76,11 @@ export const sidebarData: SidebarData = {
           title: 'ปฏิทินการจอง',
           url: '/admin/calendar',
           icon: CalendarDays,
+        },
+        {
+          title: 'เช็คอินร้านค้า',
+          url: '/admin/checkin',
+          icon: QrCode,
         },
         {
           title: 'สรุปร้านค้า',
