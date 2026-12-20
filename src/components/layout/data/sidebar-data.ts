@@ -15,6 +15,7 @@ import {
   ChartColumn,
   LayoutGrid,
   ClipboardList,
+  Contact,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -64,6 +65,11 @@ export const sidebarData: SidebarData = {
           title: 'การจองและสลิป',
           url: '/admin/bookings',
           icon: ReceiptText,
+        },
+        {
+          title: 'ลูกค้า',
+          url: '/admin/customers',
+          icon: Contact,
         },
         {
           title: 'ปฏิทินการจอง',
