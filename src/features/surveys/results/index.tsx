@@ -9,6 +9,7 @@ import {
   Loader2,
   RefreshCw,
   Star,
+  Store,
   Trash2,
   X,
 } from 'lucide-react'
@@ -747,6 +748,15 @@ function EachResponse({
           <CardDescription>
             {when(r.created_at)} · ภาษา {LOCALE_SHORT[toLocale(r.locale)]}
           </CardDescription>
+          {r.shop && (
+            <p className='mt-1 flex items-center gap-1.5 text-sm font-medium'>
+              <Store className='size-4 text-muted-foreground' />
+              {r.shop}
+              <span className='text-xs font-normal text-muted-foreground'>
+                (ตอบจากลิงก์ในอีเมล)
+              </span>
+            </p>
+          )}
         </div>
         <Button
           variant='outline'

@@ -37,6 +37,8 @@ export type SurveyResponse = {
   created_at: string
   answers: Answers
   locale: string | null
+  /** shop names + booths when answered through a shop's personal email link */
+  shop?: string | null
 }
 
 export type BlockReason = 'draft' | 'closed' | 'not_yet' | 'ended' | 'full'
@@ -226,12 +228,21 @@ export function useSurveyResponses(surveyId: string) {
         const page = unwrap(
           await supabase
             .from('survey_responses')
-            .select('id, survey_id, created_at, answers, locale')
+            .select(
+              'id, survey_id, created_at, answers, locale, invite:survey_invites!survey_responses_invite_id_fkey(shop_label)'
+            )
             .eq('survey_id', surveyId)
             .order('created_at', { ascending: true })
             .range(from, from + 999)
-        ) as SurveyResponse[]
-        out.push(...page)
+        ) as unknown as (SurveyResponse & {
+          invite: { shop_label: string | null } | null
+        })[]
+        out.push(
+          ...page.map(({ invite, ...r }) => ({
+            ...r,
+            shop: invite?.shop_label ?? null,
+          }))
+        )
         if (page.length < 1000) break
       }
       return out
@@ -336,6 +347,8 @@ export async function submitSurvey(args: {
   answers: Answers
   device: string | null
   locale: string
+  /** token of a shop's personal link (survey email) */
+  invite?: string | null
 }) {
   return unwrap(
     await supabase.rpc('submit_survey_response', {
@@ -343,8 +356,31 @@ export async function submitSurvey(args: {
       p_answers: args.answers,
       p_device: args.device,
       p_locale: args.locale,
+      ...(args.invite && { p_invite: args.invite }),
     })
   ) as string
+}
+
+/**
+ * A personal link's state: 'answered', 'open', or null when the token is not this survey's
+ * (then the page works as the public link).
+ */
+export function useInviteState(code: string, token: string | null) {
+  return useQuery({
+    queryKey: ['survey-invite', code, token],
+    enabled: !!token,
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('survey_invite_answered', {
+        p_code: code,
+        p_token: token,
+      })
+      if (error) return null // older database: treat as the public link
+      return data === null ? null : data ? 'answered' : 'open'
+    },
+  })
 }
 
 // ---------------------------------------------------------------- this device

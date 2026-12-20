@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import {
   Select,
   SelectContent,
@@ -63,6 +64,11 @@ import {
   useSurveys,
 } from './data/api'
 import { newQuestion, newSection } from './data/schema'
+import {
+  cardVendorTemplate,
+  SURVEY_TEMPLATES,
+  type SurveyTemplateId,
+} from './data/templates'
 
 const ALL = 'all'
 
@@ -300,21 +306,26 @@ function CreateSurveyDialog({
   const navigate = useNavigate()
   const [title, setTitle] = useState('')
   const [eventId, setEventId] = useState<string | undefined>(defaultEvent)
+  const [template, setTemplate] = useState<SurveyTemplateId>('card_vendor')
   const ev = eventId ?? defaultEvent ?? events.data?.[0]?.id
 
-  const create = () => {
-    if (!ev || !title.trim()) return
+  const blank = () => {
     const section = newSection()
     const first = newQuestion('stars')
     first.title = 'ความพึงพอใจโดยรวมต่องานนี้'
     first.required = true
     section.questions.push(first)
+    return { sections: [section] }
+  }
+
+  const create = () => {
+    if (!ev || !title.trim()) return
     save.mutate(
       {
         event_id: ev,
         title: title.trim(),
         status: 'draft',
-        definition: { sections: [section] },
+        definition: template === 'card_vendor' ? cardVendorTemplate() : blank(),
       },
       {
         onSuccess: (s) => {
@@ -357,11 +368,44 @@ function CreateSurveyDialog({
             <Input
               id='sv-title'
               value={title}
-              placeholder='เช่น แบบประเมินความพึงพอใจผู้เข้าร่วมงาน'
+              placeholder='เช่น แบบประเมินร้านค้า MAYUCARD 7'
               onChange={(e) => setTitle(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && create()}
               autoFocus
             />
+          </div>
+          <div className='space-y-1.5'>
+            <Label>เริ่มจาก</Label>
+            <RadioGroup
+              value={template}
+              onValueChange={(v) => setTemplate(v as SurveyTemplateId)}
+              className='gap-2'
+            >
+              {(Object.keys(SURVEY_TEMPLATES) as SurveyTemplateId[]).map(
+                (id) => (
+                  <Label
+                    key={id}
+                    htmlFor={`sv-tpl-${id}`}
+                    className='flex cursor-pointer items-start gap-3 rounded-md border p-3 font-normal has-[[data-state=checked]]:border-primary'
+                  >
+                    <RadioGroupItem
+                      id={`sv-tpl-${id}`}
+                      value={id}
+                      className='mt-0.5'
+                    />
+                    <span className='grid gap-0.5'>
+                      <span className='font-medium'>
+                        {id === 'card_vendor' && 'แบบตั้งต้น: '}
+                        {SURVEY_TEMPLATES[id].label}
+                      </span>
+                      <span className='text-xs text-muted-foreground'>
+                        {SURVEY_TEMPLATES[id].desc}
+                      </span>
+                    </span>
+                  </Label>
+                )
+              )}
+            </RadioGroup>
           </div>
         </div>
         <DialogFooter>

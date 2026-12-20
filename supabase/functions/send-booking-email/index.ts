@@ -9,6 +9,10 @@
 //      { action: 'preview', booking_id }               -> { subject, html, text }, nothing sent
 //      { action: 'test', booking_id, to }              -> sends with "[ทดสอบ] ", booking untouched
 //      { action: 'status' }                            -> Resend domain status, redirect, recent logs
+//      { action: 'survey_preview', survey_id, booking_id, lang?, note? } -> survey email, nothing sent
+//      { action: 'survey_test', survey_id, booking_id, to, lang?, note? } -> "[ทดสอบ] ", public link
+//      { action: 'survey_send', survey_id, booking_ids, note?, resend? }  -> survey link emails
+//        (one per customer email of the event; personal link /survey/<code>?r=<token>)
 //
 // Secrets: RESEND_API_KEY (required to send), EMAIL_FROM (optional), EMAIL_REDIRECT_TO (optional:
 // every email goes there instead), PUBLIC_SITE_URL (booking site, for pay-page links in the
@@ -19,6 +23,7 @@ import { type EmailBooking, renderConfirmation } from './template.ts'
 import { M7, missingM7, renderMayucard7 } from './mayucard7.ts'
 import { renderPartial } from './partial.ts'
 import { renderReceived } from './received.ts'
+import { missingSurvey, renderSurvey, type SurveyEmail } from './survey.ts'
 import { type Lang, toLang } from './i18n.ts'
 
 const DOMAIN = 'event.impiko.com'
@@ -150,7 +155,14 @@ const toEmailBooking = (b: BookingRow): EmailBooking => ({
 
 // ---------------------------------------------------------------- sending
 
-type Kind = 'confirmation' | 'resend' | 'test' | 'partial' | 'received'
+type Kind =
+  | 'confirmation'
+  | 'resend'
+  | 'test'
+  | 'partial'
+  | 'received'
+  | 'survey'
+  | 'survey_test'
 type SendResult = {
   ok: boolean
   id: string | null
@@ -350,6 +362,285 @@ async function sendReceived(b: BookingRow) {
   return r
 }
 
+// ---------------------------------------------------------------- survey links
+
+type SurveyRow = {
+  id: string
+  event_id: string
+  code: string
+  title: string
+  status: string
+  opens_at: string | null
+  closes_at: string | null
+  max_responses: number | null
+  event: SurveyEmail['event'] & { contact_email: string | null }
+}
+
+type EventBooking = {
+  id: string
+  booking_no: string
+  customer_name: string
+  shop_name: string | null
+  email: string | null
+  locale: string | null
+  created_at: string
+  booking_tables: { table: { code: string } | null }[]
+}
+
+type InviteRow = {
+  id: string
+  email_key: string
+  token: string
+  sent_at: string | null
+  send_count: number
+}
+
+const siteUrl = () =>
+  env('PUBLIC_SITE_URL')?.replace(/\/+$/, '') ?? `https://${DOMAIN}`
+const emailKey = (s: string | null) => s?.trim().toLowerCase() || null
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+async function loadSurvey(id: string): Promise<SurveyRow | null> {
+  const { data, error } = await db
+    .from('surveys')
+    .select(
+      'id, event_id, code, title, status, opens_at, closes_at, max_responses, ' +
+        'event:events(name, venue, starts_at, ends_at, contact_email)'
+    )
+    .eq('id', id)
+    .maybeSingle()
+  if (error) throw new Error(error.message)
+  return data as unknown as SurveyRow | null
+}
+
+/** Why real sends are refused (same rules as the public page), or null when it takes answers. */
+async function surveyBlock(s: SurveyRow): Promise<string | null> {
+  if (s.status === 'draft') return 'แบบประเมินยังเป็นร่าง เปิดรับก่อนจึงส่งได้'
+  if (s.status === 'closed') return 'แบบประเมินปิดรับแล้ว'
+  const now = Date.now()
+  if (s.opens_at && now < new Date(s.opens_at).getTime())
+    return 'แบบประเมินยังไม่ถึงเวลาเปิด'
+  if (s.closes_at && now >= new Date(s.closes_at).getTime())
+    return 'แบบประเมินหมดเวลาแล้ว'
+  if (s.max_responses) {
+    const { count } = await db
+      .from('survey_responses')
+      .select('id', { count: 'exact', head: true })
+      .eq('survey_id', s.id)
+    if ((count ?? 0) >= s.max_responses) return 'แบบประเมินครบจำนวนคำตอบแล้ว'
+  }
+  return null
+}
+
+/** Confirmed bookings of the event, grouped by customer email (oldest booking first). */
+async function confirmedGroups(eventId: string) {
+  const { data, error } = await db
+    .from('bookings')
+    .select(
+      'id, booking_no, customer_name, shop_name, email, locale, created_at, booking_tables(table:tables(code))'
+    )
+    .eq('event_id', eventId)
+    .eq('status', 'confirmed')
+    .order('created_at', { ascending: true })
+  if (error) throw new Error(error.message)
+  const rows = (data ?? []) as unknown as EventBooking[]
+  const groups = new Map<string, EventBooking[]>()
+  for (const b of rows) {
+    const k = emailKey(b.email)
+    if (!k) continue
+    groups.set(k, [...(groups.get(k) ?? []), b])
+  }
+  return { rows, groups }
+}
+
+const booths = (b: EventBooking) =>
+  b.booking_tables
+    .map((t) => t.table?.code)
+    .filter((c): c is string => !!c)
+    .sort((a, c) => a.localeCompare(c, 'th', { numeric: true }))
+
+const shopsOf = (group: EventBooking[]): SurveyEmail['shops'] =>
+  group.map((b) => ({
+    booking_no: b.booking_no,
+    shop_name: b.shop_name,
+    customer_name: b.customer_name,
+    booths: booths(b),
+  }))
+
+const shopLabel = (group: EventBooking[]) =>
+  group
+    .map((b) => {
+      const name = b.shop_name?.trim() || b.customer_name
+      const codes = booths(b)
+      return codes.length ? `${name} (${codes.join(', ')})` : name
+    })
+    .join(' · ')
+
+function surveyMail(
+  s: SurveyRow,
+  group: EventBooking[],
+  url: string,
+  lang: Lang,
+  note: string | null
+) {
+  const m: SurveyEmail = {
+    event: s.event,
+    shops: shopsOf(group),
+    survey_title: s.title,
+    url,
+    note,
+  }
+  return { ...renderSurvey(m, LOGO_URL, lang), missing: missingSurvey(m) }
+}
+
+/** A booking's email group, for preview / test: the booking plus same-email confirmed ones. */
+async function groupForBooking(s: SurveyRow, bookingId: string) {
+  const { groups } = await confirmedGroups(s.event_id)
+  for (const g of groups.values()) if (g.some((b) => b.id === bookingId)) return g
+  // not confirmed / no email: preview it alone
+  const { data } = await db
+    .from('bookings')
+    .select(
+      'id, booking_no, customer_name, shop_name, email, locale, created_at, booking_tables(table:tables(code))'
+    )
+    .eq('id', bookingId)
+    .maybeSingle()
+  return data ? [data as unknown as EventBooking] : null
+}
+
+async function sentToday() {
+  const bkk = 7 * 3600 * 1000
+  const dayStart = new Date(
+    Math.floor((Date.now() + bkk) / 86400000) * 86400000 - bkk
+  ).toISOString()
+  const { count } = await db
+    .from('email_logs')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'sent')
+    .gte('created_at', dayStart)
+  return count ?? 0
+}
+
+type SurveySendResult = {
+  booking_id: string
+  email_key: string | null
+  status: 'sent' | 'failed' | 'redirected' | 'skipped'
+  reason: string | null
+}
+
+/**
+ * One email per customer email of the event. booking_ids pick the groups (any booking of a
+ * group picks the whole group). Already-sent groups are skipped unless resend.
+ */
+async function surveySend(
+  s: SurveyRow,
+  bookingIds: string[],
+  note: string | null,
+  resend: boolean
+) {
+  const { rows, groups } = await confirmedGroups(s.event_id)
+  const { data: invRows, error } = await db
+    .from('survey_invites')
+    .select('id, email_key, token, sent_at, send_count')
+    .eq('survey_id', s.id)
+  if (error) throw new Error(error.message)
+  const invites = new Map(
+    ((invRows ?? []) as InviteRow[]).map((i) => [i.email_key, i])
+  )
+  const redirect = env('EMAIL_REDIRECT_TO')
+  let remaining = DAILY_LIMIT - (await sentToday())
+  const done = new Set<string>()
+  const results: SurveySendResult[] = []
+  let first = true
+
+  for (const id of bookingIds) {
+    const b = rows.find((r) => r.id === id)
+    const key = emailKey(b?.email ?? null)
+    const skip = (reason: string) =>
+      results.push({ booking_id: id, email_key: key, status: 'skipped', reason })
+    if (!b) {
+      skip('ไม่ใช่การจองที่ยืนยันแล้วของงานนี้')
+      continue
+    }
+    if (!key) {
+      skip('ไม่มีอีเมล')
+      continue
+    }
+    if (done.has(key)) {
+      skip('อีเมลเดียวกับร้านก่อนหน้า (รวมไว้ในฉบับเดียวกันแล้ว)')
+      continue
+    }
+    done.add(key)
+    const existing = invites.get(key)
+    if (existing?.sent_at && !resend) {
+      skip('ส่งไปแล้ว')
+      continue
+    }
+    if (remaining <= 0) {
+      skip(`ครบโควตาวันนี้ (${DAILY_LIMIT} ฉบับ)`)
+      continue
+    }
+
+    const group = groups.get(key) ?? [b]
+    const { data: inv, error: upErr } = await db
+      .from('survey_invites')
+      .upsert(
+        {
+          survey_id: s.id,
+          email_key: key,
+          booking_ids: group.map((g) => g.id),
+          shop_label: shopLabel(group),
+        },
+        { onConflict: 'survey_id,email_key' }
+      )
+      .select('id, email_key, token, sent_at, send_count')
+      .single()
+    if (upErr || !inv) {
+      results.push({
+        booking_id: id,
+        email_key: key,
+        status: 'failed',
+        reason: upErr?.message ?? 'บันทึกไม่สำเร็จ',
+      })
+      continue
+    }
+    const invite = inv as InviteRow
+
+    if (!first) await sleep(600) // Resend allows about 2 requests a second
+    first = false
+    const url = `${siteUrl()}/survey/${s.code}?r=${invite.token}`
+    const { missing: _m, ...mail } = surveyMail(s, group, url, toLang(group[0].locale), note)
+    const r = await deliver({
+      bookingId: group[0].id,
+      kind: 'survey',
+      intended: group[0].email?.trim() || null,
+      ...mail,
+      replyTo: s.event?.contact_email?.trim() || null,
+    })
+    const status: SurveySendResult['status'] = !r.ok
+      ? 'failed'
+      : redirect
+        ? 'redirected'
+        : 'sent'
+    if (r.ok) remaining--
+    const now = new Date().toISOString()
+    await db
+      .from('survey_invites')
+      .update({
+        last_status: status,
+        last_error: r.error,
+        last_attempt_at: now,
+        ...(status === 'sent' && {
+          sent_at: now,
+          send_count: invite.send_count + 1,
+        }),
+      })
+      .eq('id', invite.id)
+    results.push({ booking_id: id, email_key: key, status, reason: r.error })
+  }
+  return { results, remaining: Math.max(0, remaining), redirect_to: redirect }
+}
+
 // ---------------------------------------------------------------- status
 
 async function resendGet(path: string, key: string) {
@@ -437,6 +728,10 @@ Deno.serve(async (req) => {
     template?: string
     /** preview / test: th, en or zh-Hant; default = the booking's own language */
     lang?: string
+    survey_id?: string
+    booking_ids?: string[]
+    note?: string
+    resend?: boolean
   }
 
   // ---- database trigger
@@ -482,6 +777,53 @@ Deno.serve(async (req) => {
   try {
     if (body.action === 'status') return json(await status())
 
+    if (body.action?.startsWith('survey_')) {
+      if (!body.survey_id) return json({ error: 'เลือกแบบประเมินก่อน' }, 400)
+      const s = await loadSurvey(body.survey_id)
+      if (!s) return json({ error: 'ไม่พบแบบประเมินนี้' }, 404)
+      const note = body.note?.trim().slice(0, 1000) || null
+
+      if (body.action === 'survey_send') {
+        const ids = (body.booking_ids ?? []).filter((x) => typeof x === 'string')
+        if (!ids.length) return json({ error: 'เลือกการจองก่อน' }, 400)
+        if (ids.length > 20)
+          return json({ error: 'ส่งได้ครั้งละไม่เกิน 20 รายการ' }, 400)
+        const blocked = await surveyBlock(s)
+        if (blocked) return json({ error: blocked }, 400)
+        return json(await surveySend(s, ids, note, !!body.resend))
+      }
+
+      if (!body.booking_id) return json({ error: 'เลือกการจองก่อน' }, 400)
+      const group = await groupForBooking(s, body.booking_id)
+      if (!group) return json({ error: 'ไม่พบการจองนี้' }, 404)
+      const lang = toLang(body.lang ?? group[0].locale)
+      // preview / test use the public link: an answer through it is not tied to the shop
+      const url = `${siteUrl()}/survey/${s.code}`
+      const mail = surveyMail(s, group, url, lang, note)
+
+      if (body.action === 'survey_preview')
+        return json({ lang, recipients: group.length, ...mail })
+
+      if (body.action === 'survey_test') {
+        const to = body.to?.trim() ?? ''
+        if (!isEmail(to)) return json({ error: 'อีเมลปลายทางไม่ถูกต้อง' }, 400)
+        const { missing, ...rest } = mail
+        if (missing.length)
+          return json({ error: `ข้อมูลไม่ครบ: ${missing.join(', ')}` }, 400)
+        return json(
+          await deliver({
+            bookingId: group[0].id,
+            kind: 'survey_test',
+            intended: to,
+            ...rest,
+            subject: `[ทดสอบ] ${rest.subject}`,
+            replyTo: s.event?.contact_email?.trim() || null,
+          })
+        )
+      }
+      return json({ error: 'action แบบประเมินไม่ถูกต้อง' }, 400)
+    }
+
     if (!body.booking_id) return json({ error: 'เลือกการจองก่อน' }, 400)
     const b = await loadBooking(body.booking_id)
     if (!b) return json({ error: 'ไม่พบการจองนี้' }, 404)
@@ -515,7 +857,7 @@ Deno.serve(async (req) => {
     }
 
     return json(
-      { error: 'action ต้องเป็น send, preview, test หรือ status' },
+      { error: 'action ต้องเป็น send, preview, test, status หรือ survey_*' },
       400
     )
   } catch (e) {

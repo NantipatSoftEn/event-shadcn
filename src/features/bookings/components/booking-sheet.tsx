@@ -69,6 +69,7 @@ import type {
   BookingWithDetails,
   PaymentSlip,
 } from '@/features/events/data/types'
+import { SurveyEmailBox } from '@/features/survey-email/booking-box'
 import { TableChangeHistory } from '@/features/table-changes/history'
 import { canChangeTables } from '../can-change'
 import { confirmedBy } from '../confirmed-by'
@@ -238,6 +239,7 @@ export function BookingSheet({
               <PaymentLedger booking={b} />
 
               <EmailStatusBox booking={b} />
+              <SurveyEmailBox booking={b} />
 
               <LogoBox
                 key={b.id}

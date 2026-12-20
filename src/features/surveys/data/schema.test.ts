@@ -9,6 +9,7 @@ import {
   cloneDefinition,
   conditionMet,
   nextTarget,
+  normalizeDefinition,
   OTHER,
   problemOf,
   type Question,
@@ -18,6 +19,7 @@ import {
   visibleQuestions,
 } from './schema'
 import { applyFilters, excelRows, perDay, questionStat } from './stats'
+import { cardVendorTemplate } from './templates'
 
 const stars: Question = {
   id: 'q_stars',
@@ -351,5 +353,22 @@ describe('live state and theme', () => {
     expect(textOn('#d9232a')).toBe('#ffffff')
     expect(textOn('#f59f00')).toBe('#111111')
     expect(textOn('#212529')).toBe('#ffffff')
+  })
+})
+
+describe('card vendor template', () => {
+  it('is one page of 7 questions with 4 required, and fresh ids each time', () => {
+    const a = cardVendorTemplate()
+    const b = cardVendorTemplate()
+    expect(a.sections).toHaveLength(1)
+    const qs = a.sections[0].questions
+    expect(qs).toHaveLength(7)
+    expect(qs.filter((q) => q.required)).toHaveLength(4)
+    expect(qs[0]).toMatchObject({ type: 'scale', scale_min: 0, scale_max: 10 })
+    expect(qs[2].rows).toHaveLength(6)
+    expect(a.sections[0].questions[0].id).not.toBe(
+      b.sections[0].questions[0].id
+    )
+    expect(normalizeDefinition(a).sections[0].questions).toHaveLength(7)
   })
 })
