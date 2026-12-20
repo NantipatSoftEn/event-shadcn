@@ -29,7 +29,14 @@ export type EmailLog = {
   to_email: string | null
   intended_email: string | null
   subject: string | null
-  kind: 'confirmation' | 'test' | 'resend' | 'partial'
+  kind:
+    | 'confirmation'
+    | 'test'
+    | 'resend'
+    | 'partial'
+    | 'received'
+    | 'survey'
+    | 'survey_test'
   status: 'sent' | 'failed'
   resend_id: string | null
   error: string | null
@@ -101,7 +108,7 @@ async function explain(error: Error & { context?: unknown }) {
   return error.message
 }
 
-async function call<T>(body: Record<string, unknown>): Promise<T> {
+export async function call<T>(body: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.functions.invoke<T>(FN, { body })
   if (error) throw new Error(await explain(error))
   return data as T

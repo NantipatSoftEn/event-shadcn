@@ -35,6 +35,8 @@ import type {
   BookingWithDetails,
 } from '@/features/events/data/types'
 import { SlipZipButton } from '@/features/slip-zip/slip-zip-button'
+import { SurveyMailIcon } from '@/features/survey-email/mail-icon'
+import { SendSurveyButton } from '@/features/survey-email/send-dialog'
 import { canChangeTables } from './can-change'
 import { BookingSheet } from './components/booking-sheet'
 import { ChangeTablesDialog } from './components/change-tables-dialog'
@@ -177,6 +179,7 @@ export function Bookings() {
           className='h-9 w-60'
         />
         {selectedEvent && <SlipZipButton event={selectedEvent} />}
+        {selectedEvent && <SendSurveyButton event={selectedEvent} />}
       </div>
 
       {error && <p className='text-destructive'>{error.message}</p>}
@@ -219,12 +222,15 @@ export function Bookings() {
                         hasLogo={!!b.logo_path && !logoError}
                       />
                       <div className='min-w-0'>
-                        <div className='truncate font-semibold'>
-                          {b.shop_name || (
-                            <span className='font-normal text-muted-foreground'>
-                              (ไม่ระบุร้าน)
-                            </span>
-                          )}
+                        <div className='flex items-center gap-1.5'>
+                          <span className='truncate font-semibold'>
+                            {b.shop_name || (
+                              <span className='font-normal text-muted-foreground'>
+                                (ไม่ระบุร้าน)
+                              </span>
+                            )}
+                          </span>
+                          <SurveyMailIcon bookingId={b.id} />
                         </div>
                         <div className='truncate text-sm'>
                           {b.customer_name}

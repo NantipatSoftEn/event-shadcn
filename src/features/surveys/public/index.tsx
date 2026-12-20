@@ -17,6 +17,7 @@ import {
   markAnsweredOnDevice,
   type PublicSurvey,
   submitSurvey,
+  useInviteState,
   usePublicSurvey,
 } from '../data/api'
 import {
@@ -33,11 +34,19 @@ import { themeStyle } from '../theme'
 import { QuestionCard } from './question-input'
 
 /** /survey/<code>: anyone with the link answers, no sign-in. */
-export function PublicSurveyPage({ code }: { code: string }) {
+export function PublicSurveyPage({
+  code,
+  invite = null,
+}: {
+  code: string
+  /** token from a shop's personal email link */
+  invite?: string | null
+}) {
   const { t } = useI18n()
   const q = usePublicSurvey(code)
+  const inv = useInviteState(code, invite)
 
-  if (q.isLoading)
+  if (q.isLoading || (invite && inv.isLoading))
     return (
       <Shell>
         <Skeleton className='h-40 w-full rounded-xl' />
@@ -51,7 +60,14 @@ export function PublicSurveyPage({ code }: { code: string }) {
         <Notice title={t('sv.notFound.title')} desc={t('sv.notFound.desc')} />
       </Shell>
     )
-  return <SurveyForm survey={q.data} code={code} />
+  return (
+    <SurveyForm
+      survey={q.data}
+      code={code}
+      invite={inv.data ? invite : null}
+      inviteAnswered={inv.data === 'answered'}
+    />
+  )
 }
 
 function Shell({
@@ -152,7 +168,18 @@ function Header({
   )
 }
 
-function SurveyForm({ survey, code }: { survey: PublicSurvey; code: string }) {
+function SurveyForm({
+  survey,
+  code,
+  invite,
+  inviteAnswered,
+}: {
+  survey: PublicSurvey
+  code: string
+  /** a valid personal link: one answer per link instead of per device */
+  invite: string | null
+  inviteAnswered: boolean
+}) {
   const { t, date, locale } = useI18n()
   const def = survey.definition
   const style = themeStyle(survey.theme_color)
@@ -163,8 +190,10 @@ function SurveyForm({ survey, code }: { survey: PublicSurvey; code: string }) {
   const [problems, setProblems] = useState<Record<string, Problem>>({})
   const [sending, setSending] = useState(false)
   const [done, setDone] = useState(false)
-  const [already] = useState(
-    () => survey.one_per_device && !isPreview && answeredOnDevice(survey.id)
+  const [already] = useState(() =>
+    invite
+      ? inviteAnswered
+      : survey.one_per_device && !isPreview && answeredOnDevice(survey.id)
   )
 
   const index = path[path.length - 1]
@@ -275,14 +304,15 @@ function SurveyForm({ survey, code }: { survey: PublicSurvey; code: string }) {
         answers: answersToSend(def, path, answers),
         device: survey.one_per_device ? visitorId() : null,
         locale,
+        invite,
       })
-      markAnsweredOnDevice(survey.id)
+      if (!invite) markAnsweredOnDevice(survey.id)
       setDone(true)
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (e) {
       const msg = e instanceof Error ? e.message : ''
       if (msg.includes('already answered')) {
-        markAnsweredOnDevice(survey.id)
+        if (!invite) markAnsweredOnDevice(survey.id)
         toast.error(t('sv.already'))
       } else if (msg.includes('too many')) toast.error(t('sv.err.tooMany'))
       else if (msg.includes('not open')) toast.error(t('sv.err.closed'))

@@ -1,16 +1,16 @@
-import { useState } from 'react'
+import { useDeferredValue, useState } from 'react'
 import { format } from 'date-fns'
 import {
+  ClipboardList,
   Info,
   Languages,
   Loader2,
+  Mail,
   MailWarning,
-  Monitor,
   RefreshCw,
   Send,
   ShieldAlert,
   ShieldCheck,
-  Smartphone,
   TriangleAlert,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -44,52 +44,73 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { Textarea } from '@/components/ui/textarea'
 import { useSession } from '@/features/auth/admin-auth'
 import { AdminPage } from '@/features/events/components/admin-page'
+import { useEvents } from '@/features/events/data/api'
 import { bookingStatusLabel } from '@/features/events/data/constants'
 import type { BookingStatus } from '@/features/events/data/types'
+import {
+  useSurveyEmailPreview,
+  useSurveyTestEmail,
+} from '@/features/survey-email/api'
+import { STATUS_LABEL, useSurveys } from '@/features/surveys/data/api'
 import {
   defaultTemplates,
   type EmailLog,
   type EmailLang,
   type EmailTemplateId,
+  type SendResult,
   useBookingOptions,
   useEmailPreview,
   useEmailStatus,
   useTestEmail,
 } from './api'
+import { EmailFrame, type PreviewWidth, WidthPicker } from './email-frame'
 
 const dt = (s?: string | null) =>
   s ? format(new Date(s), 'd MMM yyyy HH:mm:ss') : '-'
 
 const verified = (s?: string) => s === 'verified'
 
+type MailKind = 'booking' | 'survey'
+
 export function EmailTest() {
+  const [mail, setMail] = useState<MailKind>('booking')
   const [bookingId, setBookingId] = useState<string | null>(null)
   const [template, setTemplate] = useState<EmailTemplateId>('mayucard7')
   const [lang, setLang] = useState<EmailLang>('booking')
+  const [surveyId, setSurveyId] = useState<string | null>(null)
+  const [note, setNote] = useState('')
+  const survey = { surveyId, onSurvey: setSurveyId, note, onNote: setNote }
   return (
     <AdminPage
       title='ทดสอบอีเมล'
-      desc='สถานะโดเมนใน Resend ดูตัวอย่างอีเมลยืนยันการจอง ส่งทดสอบ และดูประวัติการส่ง'
+      desc='สถานะโดเมนใน Resend ดูตัวอย่างอีเมลยืนยันการจองและอีเมลแบบประเมิน ส่งทดสอบ และดูประวัติการส่ง'
     >
       <RedirectBanner />
       <div className='grid gap-4 lg:grid-cols-2'>
         <DomainCard />
         <TestSendCard
+          mail={mail}
+          onMail={setMail}
           bookingId={bookingId}
           onBooking={setBookingId}
           template={template}
           onTemplate={setTemplate}
           lang={lang}
           onLang={setLang}
+          {...survey}
         />
       </div>
       <PreviewCard
+        mail={mail}
         bookingId={bookingId}
         template={template}
         lang={lang}
         onLang={setLang}
+        surveyId={surveyId}
+        note={note}
       />
       <LogsCard />
     </AdminPage>
@@ -333,43 +354,105 @@ function LangPicker({
   )
 }
 
+const MAIL_OPTIONS: { value: MailKind; label: string; icon: typeof Mail }[] = [
+  { value: 'booking', label: 'ยืนยันการจอง', icon: Mail },
+  { value: 'survey', label: 'แบบประเมิน', icon: ClipboardList },
+]
+
+function MailPicker({
+  value,
+  onChange,
+}: {
+  value: MailKind
+  onChange: (m: MailKind) => void
+}) {
+  return (
+    <div className='flex flex-wrap gap-1' role='group' aria-label='ประเภทอีเมล'>
+      {MAIL_OPTIONS.map((o) => (
+        <Button
+          key={o.value}
+          type='button'
+          size='sm'
+          variant={value === o.value ? 'default' : 'outline'}
+          aria-pressed={value === o.value}
+          onClick={() => onChange(o.value)}
+        >
+          <o.icon />
+          {o.label}
+        </Button>
+      ))}
+    </div>
+  )
+}
+
+type SurveyProps = {
+  surveyId: string | null
+  onSurvey: (id: string) => void
+  note: string
+  onNote: (n: string) => void
+}
+
 function TestSendCard({
+  mail,
+  onMail,
   bookingId,
   onBooking,
   template,
   onTemplate,
   lang,
   onLang,
+  surveyId,
+  onSurvey,
+  note,
+  onNote,
 }: {
+  mail: MailKind
+  onMail: (m: MailKind) => void
   bookingId: string | null
   onBooking: (id: string) => void
   template: EmailTemplateId
   onTemplate: (id: EmailTemplateId) => void
   lang: EmailLang
   onLang: (l: EmailLang) => void
-}) {
+} & SurveyProps) {
   const { user } = useSession()
   const [to, setTo] = useState<string | null>(null)
   const address = to ?? user?.email ?? ''
+  const isSurvey = mail === 'survey'
   const send = useTestEmail()
+  const sendSurvey = useSurveyTestEmail()
   // shares the cache with PreviewCard, so no extra request
-  const preview = useEmailPreview(bookingId, template, lang)
-  const missing = preview.data?.missing ?? []
+  const preview = useEmailPreview(isSurvey ? null : bookingId, template, lang)
+  const surveyPreview = useSurveyEmailPreview({
+    surveyId,
+    bookingId,
+    lang,
+    note: useDeferredValue(note),
+    enabled: isSurvey,
+  })
+  const missing =
+    (isSurvey ? surveyPreview.data?.missing : preview.data?.missing) ?? []
+  const pending = send.isPending || sendSurvey.isPending
+
+  const done = {
+    onSuccess: (r: SendResult) =>
+      r.ok
+        ? toast.success(`ส่งทดสอบไปที่ ${r.to} แล้ว`)
+        : toast.error(r.error ?? 'ส่งไม่สำเร็จ'),
+    onError: (err: Error) => toast.error(err.message),
+  }
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
+    if (isSurvey && !surveyId) return toast.error('เลือกแบบประเมินก่อน')
     if (!bookingId) return toast.error('เลือกการจองก่อน')
     if (!address.trim()) return toast.error('ใส่อีเมลปลายทาง')
-    send.mutate(
-      { bookingId, to: address.trim(), template, lang },
-      {
-        onSuccess: (r) =>
-          r.ok
-            ? toast.success(`ส่งทดสอบไปที่ ${r.to} แล้ว`)
-            : toast.error(r.error ?? 'ส่งไม่สำเร็จ'),
-        onError: (err) => toast.error(err.message),
-      }
-    )
+    if (isSurvey && surveyId)
+      sendSurvey.mutate(
+        { surveyId, bookingId, to: address.trim(), lang, note },
+        done
+      )
+    else send.mutate({ bookingId, to: address.trim(), template, lang }, done)
   }
 
   return (
@@ -384,13 +467,44 @@ function TestSendCard({
       <CardContent>
         <form onSubmit={submit} className='grid gap-4'>
           <div className='grid gap-2'>
-            <Label>แบบอีเมล</Label>
-            <TemplatePicker value={template} onChange={onTemplate} />
-            <p className='flex items-start gap-1.5 text-xs text-muted-foreground'>
-              <Info className='mt-0.5 size-3.5 shrink-0' />
-              อีเมลจริงที่ส่งถึงลูกค้ายังใช้แบบเดิม จนกว่าจะสั่งเปลี่ยน
-            </p>
+            <Label>ประเภทอีเมล</Label>
+            <MailPicker value={mail} onChange={onMail} />
           </div>
+          {isSurvey ? (
+            <>
+              <div className='grid gap-2'>
+                <Label>แบบประเมิน</Label>
+                <SurveyPicker value={surveyId} onChange={onSurvey} />
+                <p className='flex items-start gap-1.5 text-xs text-muted-foreground'>
+                  <Info className='mt-0.5 size-3.5 shrink-0' />
+                  อีเมลทดสอบใช้ลิงก์ทั่วไปของแบบประเมิน ถ้ากดเข้าไปตอบ
+                  คำตอบจะไม่ผูกกับร้าน ส่งจริงได้ที่หน้าการจองและสลิป
+                </p>
+              </div>
+              <div className='grid gap-2'>
+                <Label htmlFor='survey-note'>
+                  ข้อความเพิ่มเติม (ไม่บังคับ)
+                </Label>
+                <Textarea
+                  id='survey-note'
+                  rows={3}
+                  maxLength={1000}
+                  value={note}
+                  placeholder='เช่น ตอบภายใน 31 ธ.ค. ลุ้นรับส่วนลดค่าบูธงานหน้า'
+                  onChange={(e) => onNote(e.target.value)}
+                />
+              </div>
+            </>
+          ) : (
+            <div className='grid gap-2'>
+              <Label>แบบอีเมล</Label>
+              <TemplatePicker value={template} onChange={onTemplate} />
+              <p className='flex items-start gap-1.5 text-xs text-muted-foreground'>
+                <Info className='mt-0.5 size-3.5 shrink-0' />
+                อีเมลจริงที่ส่งถึงลูกค้ายังใช้แบบเดิม จนกว่าจะสั่งเปลี่ยน
+              </p>
+            </div>
+          )}
           <div className='grid gap-2'>
             <Label>ภาษาอีเมล</Label>
             <LangPicker value={lang} onChange={onLang} />
@@ -423,9 +537,14 @@ function TestSendCard({
           )}
           <Button
             type='submit'
-            disabled={send.isPending || !bookingId || missing.length > 0}
+            disabled={
+              pending ||
+              !bookingId ||
+              (isSurvey && !surveyId) ||
+              missing.length > 0
+            }
           >
-            {send.isPending ? <Loader2 className='animate-spin' /> : <Send />}
+            {pending ? <Loader2 className='animate-spin' /> : <Send />}
             ส่งทดสอบ
           </Button>
         </form>
@@ -436,97 +555,101 @@ function TestSendCard({
 
 /* ------------------------------------------------------------ preview */
 
-const previewWidths = {
-  mobile: { label: 'มือถือ', px: 375, icon: Smartphone },
-  desktop: { label: 'เดสก์ท็อป', px: 600, icon: Monitor },
-} as const
-
 function PreviewCard({
+  mail,
   bookingId,
   template,
   lang,
   onLang,
+  surveyId,
+  note,
 }: {
+  mail: MailKind
   bookingId: string | null
   template: EmailTemplateId
   lang: EmailLang
   onLang: (l: EmailLang) => void
+  surveyId: string | null
+  note: string
 }) {
-  const { data, isFetching, error } = useEmailPreview(bookingId, template, lang)
-  const [width, setWidth] = useState<keyof typeof previewWidths>('mobile')
+  const isSurvey = mail === 'survey'
+  const booking = useEmailPreview(isSurvey ? null : bookingId, template, lang)
+  const survey = useSurveyEmailPreview({
+    surveyId,
+    bookingId,
+    lang,
+    note: useDeferredValue(note),
+    enabled: isSurvey,
+  })
+  const q = isSurvey ? survey : booking
+  const [width, setWidth] = useState<PreviewWidth>('mobile')
+  const hint = !bookingId
+    ? 'เลือกการจองเพื่อดูตัวอย่าง'
+    : isSurvey && !surveyId
+      ? 'เลือกแบบประเมินเพื่อดูตัวอย่าง'
+      : null
   return (
     <Card>
       <CardHeader className='flex flex-row flex-wrap items-start justify-between gap-2'>
         <div className='grid gap-1.5'>
-          <CardTitle>ตัวอย่างอีเมล</CardTitle>
-          {!bookingId && (
-            <CardDescription>เลือกการจองเพื่อดูตัวอย่าง</CardDescription>
-          )}
+          <CardTitle>
+            ตัวอย่างอีเมล{isSurvey ? 'แบบประเมิน' : 'ยืนยันการจอง'}
+          </CardTitle>
+          {hint && <CardDescription>{hint}</CardDescription>}
           <LangPicker value={lang} onChange={onLang} />
         </div>
-        <div className='flex gap-1' role='group' aria-label='ความกว้างตัวอย่าง'>
-          {(Object.keys(previewWidths) as (keyof typeof previewWidths)[]).map(
-            (k) => {
-              const w = previewWidths[k]
-              const Icon = w.icon
-              return (
-                <Button
-                  key={k}
-                  type='button'
-                  size='sm'
-                  variant={width === k ? 'default' : 'outline'}
-                  aria-pressed={width === k}
-                  onClick={() => setWidth(k)}
-                >
-                  <Icon />
-                  {w.label} {w.px}px
-                </Button>
-              )
-            }
-          )}
-        </div>
+        <WidthPicker value={width} onChange={setWidth} />
       </CardHeader>
-      <CardContent className='grid gap-3'>
-        {data && !isFetching && (
-          <div className='rounded-md border bg-muted/40 px-3 py-2 text-sm'>
-            {data.lang && (
-              <span className='me-2 inline-flex rounded border px-1.5 text-xs font-semibold'>
-                {LOCALE_SHORT[data.lang]}
-              </span>
-            )}
-            <span className='text-muted-foreground'>หัวเรื่อง: </span>
-            <span className='font-medium break-words'>{data.subject}</span>
-          </div>
-        )}
-        {data && !isFetching && data.missing.length > 0 && (
-          <Alert className='border-amber-500 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200'>
-            <TriangleAlert />
-            <AlertDescription className='text-inherit'>
-              ข้อมูลที่ต้องใช้ยังไม่ครบ: {data.missing.join(', ')}
-            </AlertDescription>
-          </Alert>
-        )}
-        {isFetching && <Skeleton className='h-96' />}
-        {error && (
-          <Alert variant='destructive'>
-            <ShieldAlert />
-            <AlertTitle>สร้างตัวอย่างไม่ได้</AlertTitle>
-            <AlertDescription>{error.message}</AlertDescription>
-          </Alert>
-        )}
-        {data && !isFetching && (
-          <div className='overflow-x-auto'>
-            <iframe
-              title='ตัวอย่างอีเมล'
-              sandbox=''
-              srcDoc={data.html}
-              style={{ width: previewWidths[width].px }}
-              className='mx-auto block h-[720px] max-w-none rounded-md border bg-white'
-            />
-          </div>
+      <CardContent>
+        {!hint && (
+          <EmailFrame
+            data={q.data}
+            loading={q.isFetching}
+            error={q.error}
+            width={width}
+          />
         )}
       </CardContent>
     </Card>
+  )
+}
+
+/* ------------------------------------------------------------ survey picker */
+
+function SurveyPicker({
+  value,
+  onChange,
+}: {
+  value: string | null
+  onChange: (id: string) => void
+}) {
+  const { data, isLoading } = useSurveys()
+  const events = useEvents()
+  const eventName = new Map((events.data ?? []).map((e) => [e.id, e.name]))
+  return (
+    <Select value={value ?? undefined} onValueChange={onChange}>
+      <SelectTrigger className='w-full'>
+        <SelectValue
+          placeholder={isLoading ? 'กำลังโหลด…' : 'เลือกแบบประเมิน'}
+        />
+      </SelectTrigger>
+      <SelectContent>
+        {data?.map((s) => (
+          <SelectItem key={s.id} value={s.id}>
+            {s.title || 'ไม่มีชื่อ'}
+            {eventName.get(s.event_id)
+              ? ` · ${eventName.get(s.event_id)}`
+              : ''}{' '}
+            ({STATUS_LABEL[s.status]})
+          </SelectItem>
+        ))}
+        {data?.length === 0 && (
+          <div className='px-2 py-1.5 text-sm text-muted-foreground'>
+            ยังไม่มีแบบประเมิน
+          </div>
+        )}
+      </SelectContent>
+    </Select>
   )
 }
 
@@ -537,6 +660,9 @@ const kindLabel: Record<EmailLog['kind'], string> = {
   resend: 'ส่งอีกครั้ง',
   test: 'ทดสอบ',
   partial: 'รับชำระบางส่วน',
+  received: 'รับการจอง (รอชำระ)',
+  survey: 'แบบประเมิน',
+  survey_test: 'ทดสอบแบบประเมิน',
 }
 
 function LogsCard() {

@@ -276,11 +276,18 @@ export function excelRows(def: SurveyDefinition, rows: SurveyResponse[]) {
       },
     })
   }
-  const header = ['ลำดับ', 'เวลาที่ตอบ', 'ภาษา', ...cols.map((c) => c.title)]
+  const header = [
+    'ลำดับ',
+    'เวลาที่ตอบ',
+    'ภาษา',
+    'ร้าน (ตอบจากลิงก์ในอีเมล)',
+    ...cols.map((c) => c.title),
+  ]
   const body = rows.map((r, i) => [
     i + 1,
     format(new Date(r.created_at), 'yyyy-MM-dd HH:mm'),
     r.locale ?? 'th',
+    r.shop ?? '',
     ...cols.map((c) => c.get(r)),
   ])
   return [header, ...body]
