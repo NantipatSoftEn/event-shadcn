@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { zipSync } from 'fflate'
 import {
   CheckCircle2,
   FileDown,
@@ -26,7 +25,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
@@ -60,7 +58,8 @@ import {
   TRIAL,
   timeOf,
 } from './days'
-import { qrCardPng, safeName, tokenFromScan } from './qr'
+import { tokenFromScan } from './qr'
+import { QrToolDialog } from './qr-tool'
 import { type CheckinRow, checkinRows, checkinStats, matches } from './rows'
 import { QrScanner } from './scanner'
 import { buildSheetPdf } from './sheet'
@@ -155,6 +154,7 @@ export function ShopCheckin() {
   const [scanning, setScanning] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const [confirmClear, setConfirmClear] = useState(false)
+  const [qrTool, setQrTool] = useState(false)
 
   /** A scanned / linked token: find its shop, switch to its event if needed, open the form. */
   const openToken = async (token: string) => {
@@ -242,36 +242,6 @@ export function ShopCheckin() {
     }
   }
 
-  const qrZip = async () => {
-    if (!event || !rows.length) return
-    setBusy('zip')
-    try {
-      const files: Record<string, Uint8Array> = {}
-      for (const r of rows) {
-        const png = await qrCardPng({
-          token: r.booking.checkin_token,
-          name: r.name,
-          codes: r.codesText,
-          bookingNo: r.booking.booking_no,
-        })
-        let name = `${String(r.no).padStart(3, '0')} ${safeName(r.codesText)} ${safeName(r.name)}.png`
-        if (files[name])
-          name = name.replace('.png', ` ${r.booking.booking_no}.png`)
-        files[name] = new Uint8Array(await png.arrayBuffer())
-      }
-      const zip = zipSync(files, { level: 0 })
-      const slug = (event.slug || 'event').replace(/[^a-z0-9-]+/gi, '-')
-      download(
-        new Blob([zip as BlobPart], { type: 'application/zip' }),
-        `checkin-qr-${slug}.zip`
-      )
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'ทำไฟล์ QR ไม่สำเร็จ')
-    } finally {
-      setBusy(null)
-    }
-  }
-
   const doClear = async () => {
     if (!eventId) return
     setBusy('clear')
@@ -328,6 +298,13 @@ export function ShopCheckin() {
           <Button disabled={!event} onClick={() => setScanning(true)}>
             <ScanLine /> สแกน QR
           </Button>
+          <Button
+            variant='outline'
+            disabled={!event || !rows.length}
+            onClick={() => setQrTool(true)}
+          >
+            <QrCode /> QR ร้านค้า
+          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant='outline' disabled={!event || !!busy}>
@@ -336,7 +313,7 @@ export function ShopCheckin() {
                 ) : (
                   <FileDown />
                 )}
-                PDF / QR
+                PDF
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align='end'>
@@ -347,10 +324,6 @@ export function ShopCheckin() {
               <DropdownMenuItem onClick={() => pdf('summary')}>
                 ใบสรุปการเช็คอิน
                 {day === TRIAL ? ' (วันทดลอง)' : ' (ทุกวัน)'}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={qrZip}>
-                <QrCode /> โหลด QR ทุกร้าน (zip)
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -405,7 +378,7 @@ export function ShopCheckin() {
         <p className='text-sm text-destructive'>
           โหลดข้อมูลไม่สำเร็จ: {error.message}
           {/booking_checkins|checkin_token/.test(error.message) &&
-            ' (ยังไม่ได้รัน SQL ของระบบเช็คอิน)'}
+            ' (ยังไม่ได้รัน SQL ของระบบเช็คอิน shop_checkin.sql ใน Supabase SQL Editor จึงยังไม่มี QR ของร้าน)'}
         </p>
       ) : loading ? (
         <Skeleton className='h-64 w-full' />
@@ -474,6 +447,14 @@ export function ShopCheckin() {
           onClose={() => setOpen(null)}
         />
       )}
+
+      <QrToolDialog
+        open={qrTool}
+        onOpenChange={setQrTool}
+        rows={rows}
+        logoUrl={logoUrl}
+        eventSlug={event?.slug ?? ''}
+      />
 
       <ConfirmDialog
         open={confirmClear}
